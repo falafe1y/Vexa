@@ -159,6 +159,16 @@ QVariantMap operationRow(const services::OperationData& operation, const QUuid& 
             historySecondary = secondary;
         }
     }
+    const auto valuation = [&](const std::optional<qint64>& minor, const QString& sign) {
+        return minor ? sign + money(*minor, operation.valuationDecimalPlaces,
+                                    operation.valuationCurrencyCode) : QString{};
+    };
+    const auto primaryValuation = valuation(operation.valuationMinor,
+        income ? QStringLiteral("+") : QStringLiteral("−"));
+    const auto receivedValuation = valuation(operation.receivedValuationMinor, QStringLiteral("+"));
+    const auto historyValuation = transfer && historyAccountId.isNull()
+        ? valuation(operation.valuationMinor, {}) : receiving ? receivedValuation : primaryValuation;
+
     QString subtitle;
     if (transfer) {
         subtitle = operation.accountName + QStringLiteral(" · ") + operation.toAccountName;
@@ -189,7 +199,11 @@ QVariantMap operationRow(const services::OperationData& operation, const QUuid& 
         {"historyTitle", transfer ? QStringLiteral("Перевод") : operation.categoryName},
         {"historySubtitle", subtitle},
         {"historyAmountText", historyAmount},
-        {"historySecondaryAmountText", historySecondary}
+        {"historySecondaryAmountText", historySecondary},
+        {"valuationText", primaryValuation},
+        {"receivedValuationText", receivedValuation},
+        {"historyValuationText", historyValuation},
+        {"historySecondaryValuationText", historySecondary.isEmpty() ? QString{} : receivedValuation}
     };
 }
 
@@ -205,8 +219,8 @@ QVariantMap operationDayRow(const services::OperationDayData& day,
     return {
         {"dayText", QString::number(day.date.day())},
         {"monthText", month},
-        {"totalText", (day.totalMinor > 0 ? QStringLiteral("+") : QString{})
-            + money(day.totalMinor, decimals, currencyCode)},
+        {"totalText", day.available ? (day.totalMinor > 0 ? QStringLiteral("+") : QString{})
+            + money(day.totalMinor, decimals, currencyCode) : QString{}},
         {"negative", day.totalMinor < 0},
         {"positive", day.totalMinor > 0}
     };

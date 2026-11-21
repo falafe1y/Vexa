@@ -3,11 +3,13 @@
 #include "Account.h"
 #include "Category.h"
 #include "Operation.h"
+#include "ExchangeRates.h"
 
 #include <QHash>
 #include <QUuid>
 #include <vector>
 #include <cstddef>
+#include <utility>
 
 namespace core::model {
 
@@ -20,6 +22,9 @@ public:
                                             const std::vector<Category>& categories,
                                             const std::vector<Operation>& operations
                                             );
+    void setExchangeRates(ExchangeRates rates) { rates_ = std::move(rates); }
+    [[nodiscard]] const ExchangeRates& exchangeRates() const noexcept { return rates_; }
+
     void addAccount(const Account& account);
     void validateAccountUpdate(const Account& replacement) const;
     void applyAccountUpdate(const Account& replacement);
@@ -88,6 +93,7 @@ private:
     QHash<QUuid, Account> accounts_;
     QHash<QUuid, Category> categories_;
     std::vector<Operation> operations_;
+    ExchangeRates rates_;
 };
 
 } // namespace core::model

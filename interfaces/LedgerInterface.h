@@ -133,6 +133,7 @@ private:
     void historyFilterUpdated();
     void acceptHistoryPage(const services::OperationPage& page);
     void historyRequestFailed();
+    void reloadHistoryKeepingRows();
     void reloadExpenseSummary();
     bool finishExpenseSummaryRequest();
     bool executeUiCommand(const QString& name, const std::function<void()>& action);
@@ -154,6 +155,7 @@ private:
     services::OperationFilter historyFilter_;
     QVariantMap historyDays_;
     qint64 historyNextOffset_ = 0;
+    qint64 historyReloadLimit_ = 0;
     qint64 historyPageSize_ = 50;
     qint64 historyTotalCount_ = 0;
     QUuid historyVersion_;
@@ -173,7 +175,8 @@ private:
     ReadListModel history_{{"id", "dateText", "accountId", "secondaryId", "amountInput", "type", "typeText", "accountText",
         "secondaryAccountText", "categoryText", "primaryAmountText",
         "secondaryAmountText", "descriptionText", "iconText", "historyTitle", "historySubtitle",
-        "historyAmountText", "historySecondaryAmountText"}, this};
+        "historyAmountText", "historySecondaryAmountText", "valuationText", "receivedValuationText",
+        "historyValuationText", "historySecondaryValuationText"}, this};
     ReadListModel expenseSummary_{{"id", "name", "amountText", "shareText",
         "isOther", "startAngle", "sweepAngle"}, this};
 };

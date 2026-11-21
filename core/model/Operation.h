@@ -64,6 +64,7 @@ public:
                                             const Account& from,
                                             const Account& to,
                                             Money amount,
+                                            const ExchangeRate& rate,
                                             QString description = {});
 
     [[nodiscard]] QUuid id() const noexcept

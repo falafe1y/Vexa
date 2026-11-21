@@ -171,6 +171,15 @@ Database::~Database()
 void Database::createTables()
 {
     executeSql(QStringLiteral(R"(
+        CREATE TABLE IF NOT EXISTS exchange_rates (
+            date TEXT NOT NULL,
+            currency_code TEXT NOT NULL CHECK(currency_code IN ('USD', 'EUR', 'CNY')),
+            value INTEGER NOT NULL CHECK(typeof(value) = 'integer' AND value > 0),
+            nominal INTEGER NOT NULL CHECK(typeof(nominal) = 'integer' AND nominal > 0),
+            PRIMARY KEY(date, currency_code)
+        )
+    )"));
+    executeSql(QStringLiteral(R"(
         CREATE TABLE IF NOT EXISTS accounts (
             id TEXT PRIMARY KEY NOT NULL,
             name TEXT NOT NULL,

@@ -379,7 +379,7 @@ MobileFormDialog {
         MobileEditorialText {
             Layout.fillWidth: true
             visible: !dialog.sheetStyle && dialog.isTransfer
-            text: "Сумма зачисления рассчитывается по фиксированному курсу."
+            text: "Сумма зачисления рассчитывается по сохранённому курсу ЦБ."
             font.pixelSize: 12
             color: MobileTheme.muted
             wrapMode: Text.WordWrap

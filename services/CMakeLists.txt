@@ -24,6 +24,11 @@ add_library(services STATIC
 
     UpdateService.h
     UpdateService.cpp
+
+    ExchangeRateService.h
+    ExchangeRateService.cpp
+    ExchangeRateSchedule.h
+    ExchangeRateSchedule.cpp
 )
 
 target_compile_features(services PUBLIC cxx_std_20)
@@ -36,7 +41,9 @@ target_link_libraries(services
     PUBLIC
         Qt6::Core
         Qt6::Network
+        api
         core_model
     PRIVATE
         core_db
+        Qt6::Gui
 )

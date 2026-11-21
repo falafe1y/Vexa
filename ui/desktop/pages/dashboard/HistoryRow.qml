@@ -18,6 +18,8 @@ Item {
     property string primaryAmountText: ""
     property string secondaryAmountText: ""
     property string descriptionText: ""
+    property string valuationText: ""
+    readonly property color amountColor: row.operationType === 0 ? DesktopTheme.income : DesktopTheme.accent
     property bool busy: false
     signal removeRequested(string recordId, string description)
     signal editRequested(var data)
@@ -49,11 +51,33 @@ Item {
         Cell { fraction: row.fractions[2]; text: row.accountText }
         Cell { fraction: row.fractions[3]; text: row.categoryText }
         Cell { fraction: row.fractions[4]; text: row.heading ? "ОПИСАНИЕ" : row.descriptionText; visible: fraction > 0 }
-        Cell {
-            fraction: row.fractions[5]; numeric: true
-            text: row.primaryAmountText
-            font.bold: !row.heading
-            color: row.heading ? DesktopTheme.ink : row.operationType === 0 ? DesktopTheme.income : DesktopTheme.accent
+        Item {
+            width: row.width * row.fractions[5]
+            height: row.height
+            Column {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 3
+                EditorialText {
+                    width: parent.width
+                    text: row.primaryAmountText
+                    font.family: row.heading ? DesktopTheme.mono : DesktopTheme.sans
+                    font.pixelSize: row.heading || row.width <= 800 ? 12 : 14
+                    font.bold: !row.heading
+                    horizontalAlignment: Text.AlignRight
+                    color: row.heading ? DesktopTheme.ink : row.amountColor
+                }
+                EditorialText {
+                    width: parent.width
+                    visible: !row.heading && text.length > 0
+                    text: row.valuationText
+                    font.pixelSize: 11
+                    horizontalAlignment: Text.AlignRight
+                    color: Qt.tint(row.amountColor, "#6659616a")
+                }
+            }
         }
     }
     TapHandler {

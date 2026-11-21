@@ -10,6 +10,8 @@
 #include "ArchiveService.h"
 
 #include <QMetaObject>
+#include <QTimeZone>
+#include <QDateTime>
 
 #include <exception>
 #include <stdexcept>
@@ -33,6 +35,8 @@ struct LedgerService::State
                 )
         }
     {
+        ledger.setExchangeRates(database.loadExchangeRates(
+            QDateTime::currentDateTimeUtc().toTimeZone(QTimeZone("Europe/Moscow")).date()));
     }
 };
 
@@ -117,6 +121,41 @@ void LedgerService::open(const QString& filePath)
         );
 }
 
+void LedgerService::storeExchangeRates(const core::model::ExchangeRates& rates, QDate today)
+{
+    QMetaObject::invokeMethod(worker_, [this, rates, today] {
+        try {
+            if (!state_) throw std::logic_error("Database is not open");
+            state_->database.saveExchangeRates(rates);
+            const auto active = state_->database.loadExchangeRates(today);
+            if (active != state_->ledger.exchangeRates()) {
+                state_->ledger.setExchangeRates(active);
+                emit exchangeRatesChanged();
+            }
+            emit exchangeRateCacheReady(active.date());
+        } catch (const std::exception& error) {
+            emit requestFailed(QStringLiteral("exchangeRates"), QString::fromUtf8(error.what()));
+        }
+    }, Qt::QueuedConnection);
+}
+
+void LedgerService::activateExchangeRates(QDate today)
+{
+    QMetaObject::invokeMethod(worker_, [this, today] {
+        try {
+            if (!state_) throw std::logic_error("Database is not open");
+            const auto active = state_->database.loadExchangeRates(today);
+            if (active != state_->ledger.exchangeRates()) {
+                state_->ledger.setExchangeRates(active);
+                emit exchangeRatesChanged();
+            }
+            emit exchangeRateCacheReady(active.date());
+        } catch (const std::exception& error) {
+            emit requestFailed(QStringLiteral("exchangeRates"), QString::fromUtf8(error.what()));
+        }
+    }, Qt::QueuedConnection);
+}
+
 void LedgerService::requestTotalBalance(
     const QString& currencyCode)
 {
@@ -128,8 +167,14 @@ void LedgerService::requestTotalBalance(
                     currencyCode.toStdString()
                     );
 
-            const auto total =
-                state.ledger.totalBalance(currency);
+            for (const auto& account : state.ledger.accounts()) {
+                if (!account.isArchived()
+                    && !state.ledger.exchangeRates().canConvert(account.currency(), currency)) {
+                    emit totalBalanceUnavailable(currencyCode);
+                    return;
+                }
+            }
+            const auto total = state.ledger.totalBalance(currency);
 
             emit totalBalanceReady(
                 total.minorUnits(),

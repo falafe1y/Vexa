@@ -29,6 +29,7 @@ endif()
 
 add_subdirectory(core/model)
 add_subdirectory(core/db)
+add_subdirectory(api)
 add_subdirectory(services)
 add_subdirectory(interfaces)
 

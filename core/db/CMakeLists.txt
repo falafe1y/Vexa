@@ -1,5 +1,6 @@
 add_library(core_db STATIC
     Database.cpp
+    ExchangeRateStorage.cpp
     Database.h
 )
 

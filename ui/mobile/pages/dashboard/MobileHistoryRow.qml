@@ -22,6 +22,8 @@ Basic.ItemDelegate {
     required property string historyTitle
     required property string historySubtitle
     required property string historyAmountText
+    required property string historyValuationText
+    required property string historySecondaryValuationText
     required property string historySecondaryAmountText
     property bool busy: false
 
@@ -105,6 +107,18 @@ Basic.ItemDelegate {
             MobileEditorialText {
                 Layout.fillWidth: true
                 visible: text.length > 0
+                text: row.historyValuationText
+                font.family: MobileTheme.mono
+                font.pixelSize: 11
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: 10
+                horizontalAlignment: Text.AlignRight
+                color: Qt.tint(row.amountColor, "#6659616a")
+            }
+
+            MobileEditorialText {
+                Layout.fillWidth: true
+                visible: text.length > 0
                 text: row.historySecondaryAmountText
                 font.family: MobileTheme.mono
                 font.pixelSize: 12
@@ -112,6 +126,18 @@ Basic.ItemDelegate {
                 minimumPixelSize: 11
                 horizontalAlignment: Text.AlignRight
                 color: row.amountColor
+            }
+
+            MobileEditorialText {
+                Layout.fillWidth: true
+                visible: text.length > 0
+                text: row.historySecondaryValuationText
+                font.family: MobileTheme.mono
+                font.pixelSize: 11
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: 10
+                horizontalAlignment: Text.AlignRight
+                color: Qt.tint(row.amountColor, "#6659616a")
             }
         }
     }

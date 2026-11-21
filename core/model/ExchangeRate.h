@@ -7,9 +7,6 @@ namespace core::model {
 class ExchangeRate final
 {
 public:
-    // текущий курс на данный момент
-    [[nodiscard]] static ExchangeRate fixed(Currency from, Currency to);
-
     [[nodiscard]] Money convert(Money amount) const;
 
     [[nodiscard]] qint64 numerator() const noexcept

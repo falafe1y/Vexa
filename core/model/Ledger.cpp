@@ -395,7 +395,7 @@ Money Ledger::totalBalance(Currency targetCurrency) const
 
     for (const auto& entry : subtotals) {
         const Money& subtotal = entry.second;
-        const auto rate = ExchangeRate::fixed(subtotal.currency(), targetCurrency);
+        const auto rate = rates_.rate(subtotal.currency(), targetCurrency);
         total = total + rate.convert(subtotal);
     }
 
@@ -553,6 +553,7 @@ void Ledger::swap(Ledger& other) noexcept
     accounts_.swap(other.accounts_);
     categories_.swap(other.categories_);
     operations_.swap(other.operations_);
+    std::swap(rates_, other.rates_);
 }
 
 const Account& Ledger::requireAccount(const QUuid& accountId) const

@@ -425,6 +425,7 @@ Flickable {
                 categoryText: model.categoryText
                 primaryAmountText: model.primaryAmountText; secondaryAmountText: model.secondaryAmountText
                 descriptionText: model.descriptionText
+                valuationText: model.valuationText
                 busy: page.ledger.commandPending
                 onRemoveRequested: (recordId, description) => page.removeOperationRequested(recordId, description)
                 onEditRequested: data => page.editOperationRequested(data)

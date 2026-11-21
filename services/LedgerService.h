@@ -3,6 +3,7 @@
 #include "Account.h"
 #include "Category.h"
 #include "ReadData.h"
+#include "ExchangeRates.h"
 
 #include <QDate>
 #include <QObject>
@@ -26,6 +27,8 @@ public:
 
     void open(const QString& filePath);
 
+    void storeExchangeRates(const core::model::ExchangeRates& rates, QDate today);
+    void activateExchangeRates(QDate today);
     void requestTotalBalance(const QString& currencyCode);
     void requestExpenseSummary(const QString& currencyCode);
 
@@ -91,6 +94,9 @@ public:
     void removeOperation(const QUuid& id);
 
 signals:
+    void exchangeRatesChanged();
+    void exchangeRateCacheReady(QDate effectiveDate);
+    void totalBalanceUnavailable(const QString& currencyCode);
     void accountsReady(
         const services::AccountList& accounts
         );

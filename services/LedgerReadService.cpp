@@ -230,11 +230,11 @@ ExpenseSummary LedgerReadService::expenseSummary(core::model::Currency currency)
         addAmount(subtotals[expense->categoryId], expense->amount);
     }
 
-    const auto convertTotal = [currency](const CurrencyTotals& amounts) {
+    const auto convertTotal = [this, currency](const CurrencyTotals& amounts) {
         auto total = Money::fromMinorUnits(0, currency);
         for (const auto& entry : amounts) {
             const auto& amount = entry.second;
-            total = total + ExchangeRate::fixed(amount.currency(), currency).convert(amount);
+            total = total + ledger_.exchangeRates().rate(amount.currency(), currency).convert(amount);
         }
         return total.minorUnits();
     };
@@ -248,7 +248,7 @@ ExpenseSummary LedgerReadService::expenseSummary(core::model::Currency currency)
         for (const auto& entry : amounts) {
             const auto& amount = entry.second;
             addAmount(allAmounts, amount);
-            const auto rate = ExchangeRate::fixed(amount.currency(), currency);
+            const auto rate = ledger_.exchangeRates().rate(amount.currency(), currency);
 
             // Доля учитывает и расходы меньше минимальной единицы базовой валюты.
             weight += static_cast<long double>(amount.minorUnits())
@@ -381,6 +381,7 @@ OperationPage LedgerReadService::operations(
 
     OperationPage page;
     page.currencyCode = toCurrencyCode(currency);
+    page.valuationCurrencyCode = baseCurrencyCode;
     page.decimalPlaces = currency.decimalPlaces();
     page.limit = limit;
     page.totalCount = static_cast<qint64>(indices.size());
@@ -394,11 +395,30 @@ OperationPage LedgerReadService::operations(
         auto data = makeOperationData(ledger_.operationAt(index));
         if (!includedDays.contains(data.date)) {
             auto total = Money::fromMinorUnits(0, currency);
+            bool available = true;
             for (const auto& [code, amount] : dailyTotals.at(data.date)) {
-                total = total + ExchangeRate::fixed(amount.currency(), currency).convert(amount);
+                if (!ledger_.exchangeRates().canConvert(amount.currency(), currency)) {
+                    available = false;
+                    break;
+                }
+                total = total + ledger_.exchangeRates().rate(amount.currency(), currency).convert(amount);
             }
-            page.days.push_back({data.date, total.minorUnits()});
+            page.days.push_back({data.date, total.minorUnits(), available});
             includedDays.insert(data.date);
+        }
+        const auto valuationCurrency = Currency::fromCode(baseCurrencyCode.toStdString());
+        data.valuationCurrencyCode = baseCurrencyCode;
+        data.valuationDecimalPlaces = valuationCurrency.decimalPlaces();
+        const auto value = [&](qint64 minor, const QString& code) -> std::optional<qint64> {
+            const auto source = Currency::fromCode(code.toStdString());
+            if (source == valuationCurrency
+                || !ledger_.exchangeRates().canConvert(source, valuationCurrency)) return std::nullopt;
+            return ledger_.exchangeRates().rate(source, valuationCurrency)
+                .convert(Money::fromMinorUnits(minor, source)).minorUnits();
+        };
+        data.valuationMinor = value(data.amountMinor, data.currencyCode);
+        if (data.type == OperationType::Transfer) {
+            data.receivedValuationMinor = value(data.receivedAmountMinor, data.receivedCurrencyCode);
         }
         page.items.push_back(std::move(data));
     }

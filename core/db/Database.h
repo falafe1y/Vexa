@@ -3,6 +3,7 @@
 #include "Account.h"
 #include "Category.h"
 #include "Operation.h"
+#include "ExchangeRates.h"
 
 #include <QString>
 #include <QUuid>
@@ -19,6 +20,9 @@ public:
 
     Database(const Database&) = delete;
     Database& operator=(const Database&) = delete;
+
+    [[nodiscard]] core::model::ExchangeRates loadExchangeRates(QDate notAfter) const;
+    void saveExchangeRates(const core::model::ExchangeRates& rates);
 
     void saveAccount(const core::model::Account& account);
     void saveCategory(const core::model::Category& category);
