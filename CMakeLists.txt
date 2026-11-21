@@ -106,6 +106,7 @@ else()
     set(vexa_ui_theme DesktopTheme)
     set(vexa_ui_entry_type Main)
     set(vexa_ui_entry_files ${vexa_ui_entry_type}.qml ${vexa_ui_dir}/MainView.qml)
+    set(vexa_desktop_files ui/desktop/common/DateField.qml)
 endif()
 
 if(VEXA_TABLET_UI OR ((ANDROID OR IOS) AND NOT VEXA_MOBILE_UI))
@@ -141,6 +142,7 @@ qt_add_qml_module(Vexa
     URI UI
     QML_FILES
         ${vexa_ui_entry_files}
+        ${vexa_desktop_files}
         ${vexa_mobile_files}
         ${vexa_tablet_files}
         ui/common/ExpenseBreakdown.qml

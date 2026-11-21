@@ -121,11 +121,8 @@ FormDialog {
                 regularExpression: /^[\s\S]{0,50}$/
             }
         }
-        InputField {
+        DateField {
             id: dateField
-            underlined: true
-            placeholderText: "Дата"
-            Accessible.name: placeholderText
             Layout.fillWidth: true
         }
         FormError { Layout.fillWidth: true; message: dialog.errorText }

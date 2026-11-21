@@ -33,6 +33,35 @@ Flickable {
     flickableDirection: Flickable.VerticalFlick
     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AlwaysOff }
 
+    function loadMoreHistoryIfNeeded() {
+        if (!page.visible || !page.ledger || !history || history.count === 0
+            || page.ledger.historyLoading || !page.ledger.historyHasMore)
+            return
+
+        if (page.contentY + page.height < page.contentHeight - 160)
+            return
+
+        // ListView can still have a pending layout after rows are appended.
+        history.forceLayout()
+        if (page.contentY + page.height >= page.contentHeight - 160)
+            page.ledger.loadMoreHistory()
+    }
+
+    onContentYChanged: Qt.callLater(loadMoreHistoryIfNeeded)
+    onContentHeightChanged: Qt.callLater(loadMoreHistoryIfNeeded)
+    onHeightChanged: Qt.callLater(loadMoreHistoryIfNeeded)
+    onVisibleChanged: Qt.callLater(loadMoreHistoryIfNeeded)
+
+    Connections {
+        target: page.ledger
+        function onHistoryStateChanged() {
+            // Recheck after the appended rows have updated the page layout.
+            // A failed request must not start an automatic retry loop.
+            if (!page.ledger.historyLoading && page.ledger.historyCaption.length === 0)
+                Qt.callLater(page.loadMoreHistoryIfNeeded)
+        }
+    }
+
     component Rule: Rectangle { height: 1; color: DesktopTheme.ink }
     component Mono: EditorialText { font.family: DesktopTheme.mono; font.pixelSize: 12; color: DesktopTheme.muted }
     component Serif: EditorialText { font.family: DesktopTheme.serif; font.pixelSize: page.small ? 32 : 36; font.letterSpacing: -.5 }
@@ -405,14 +434,10 @@ Flickable {
             id: historyFooter
             y: history.y + history.height
             width: parent.width; height: 64
-            Mono { height: parent.height; width: parent.width - moreButton.width; text: page.ledger.historyCaption }
-            ActionButton {
-                id: moreButton
-                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                visible: page.ledger.historyHasMore || page.ledger.historyLoading
-                text: page.ledger.historyLoading ? "ЗАГРУЗКА…" : "ПОКАЗАТЬ ЕЩЕ"
-                enabled: !page.ledger.historyLoading && page.ledger.historyHasMore
-                onClicked: page.ledger.loadMoreHistory()
+            Mono {
+                height: parent.height
+                width: parent.width
+                text: page.ledger.historyLoadingMore ? "Загрузка…" : page.ledger.historyCaption
             }
         }
     }
