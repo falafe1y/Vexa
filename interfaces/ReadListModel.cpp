@@ -1,11 +1,12 @@
 #include "ReadListModel.h"
 
 #include <QSet>
+#include <utility>
 
 namespace interfaces {
 
-ReadListModel::ReadListModel(const QStringList& roles, QObject* parent)
-    : QAbstractListModel(parent)
+ReadListModel::ReadListModel(const QStringList& roles, QObject* parent, QString identityRole)
+    : QAbstractListModel(parent), identityRole_(std::move(identityRole))
 {
     int role = Qt::UserRole + 1;
     for (const auto& name : roles) {
@@ -59,14 +60,14 @@ void ReadListModel::setRows(const QVariantList& rows)
     QSet<QString> ids;
     for (const auto& value : rows) {
         auto item = value.toMap();
-        ids.insert(item.value(QStringLiteral("id")).toString());
+        ids.insert(item.value(identityRole_).toString());
         next.push_back(item);
     }
 
     const int previousCount = count();
 
     for (int i = count() - 1; i >= 0; --i) {
-        if (!ids.contains(rows_.at(i).value(QStringLiteral("id")).toString())) {
+        if (!ids.contains(rows_.at(i).value(identityRole_).toString())) {
             beginRemoveRows({}, i, i);
             rows_.removeAt(i);
             endRemoveRows();
@@ -75,11 +76,11 @@ void ReadListModel::setRows(const QVariantList& rows)
 
     for (int i = 0; i < static_cast<int>(next.size()); ++i) {
         const auto& item = next.at(i);
-        const auto id = item.value(QStringLiteral("id")).toString();
+        const auto id = item.value(identityRole_).toString();
 
         int position = i;
         while (position < count()
-               && rows_.at(position).value(QStringLiteral("id")).toString() != id) {
+               && rows_.at(position).value(identityRole_).toString() != id) {
             ++position;
         }
 

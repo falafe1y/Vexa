@@ -13,7 +13,8 @@ class ReadListModel final : public QAbstractListModel
     Q_PROPERTY(int count READ count NOTIFY countChanged)
 
 public:
-    explicit ReadListModel(const QStringList& roles, QObject* parent = nullptr);
+    explicit ReadListModel(const QStringList& roles, QObject* parent = nullptr,
+                           QString identityRole = QStringLiteral("id"));
 
     int rowCount(const QModelIndex& parent = {}) const override;
     QVariant data(const QModelIndex& index, int role) const override;
@@ -29,6 +30,7 @@ signals:
     void countChanged();
 
 private:
+    QString identityRole_;
     QHash<int, QByteArray> roles_;
     QList<QVariantMap> rows_;
 };

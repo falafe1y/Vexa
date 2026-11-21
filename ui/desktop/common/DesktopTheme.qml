@@ -9,6 +9,7 @@ QtObject {
     readonly property color muted: "#59616a"
     readonly property color line: "#bbb5a8"
     readonly property color accent: "#b84932"
+    readonly property color transfer: "#285f9e"
     readonly property color income: "#2e5947"
     readonly property list<color> expenseCategoryColors: [
         "#D67B50",

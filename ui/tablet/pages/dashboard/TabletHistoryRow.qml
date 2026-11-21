@@ -27,7 +27,8 @@ Item {
         ? operation.accountText + " " + operation.secondaryAccountText : operation?.accountText ?? ""
     readonly property string operationTitle: transfer ? operation.typeText
         : (operation?.categoryText || operation?.typeText || "")
-    readonly property color amountColor: operation?.type === 0 ? MobileTheme.income : MobileTheme.accent
+    readonly property color amountColor: operation?.type === 2 ? MobileTheme.historyTransfer
+        : operation?.type === 0 ? MobileTheme.income : MobileTheme.accent
 
     implicitHeight: heading ? 40 : landscape ? Math.max(58, amountColumn.implicitHeight + 12) : Math.max(68, compactRow.implicitHeight + 14)
     height: implicitHeight
@@ -121,10 +122,10 @@ Item {
 
                 AmountText {
                     width: parent.width
-                    visible: row.transfer
+                    visible: row.transfer && text.length > 0
                     text: row.operation?.secondaryAmountText ?? ""
                     font.pixelSize: 12
-                    color: MobileTheme.income
+                    color: row.amountColor
                 }
 
                 AmountText {
@@ -133,7 +134,7 @@ Item {
                     text: row.operation?.receivedValuationText ?? ""
                     font.pixelSize: 11
                     font.bold: false
-                    color: Qt.tint(MobileTheme.income, "#6659616a")
+                    color: Qt.tint(row.amountColor, "#6659616a")
                 }
             }
         }
@@ -199,9 +200,9 @@ Item {
             AmountText {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
-                visible: row.transfer
+                visible: row.transfer && text.length > 0
                 text: row.operation?.secondaryAmountText ?? ""
-                color: MobileTheme.income
+                color: row.amountColor
             }
 
             AmountText {
@@ -210,7 +211,7 @@ Item {
                 text: row.operation?.receivedValuationText ?? ""
                 font.pixelSize: 11
                 font.bold: false
-                color: Qt.tint(MobileTheme.income, "#6659616a")
+                color: Qt.tint(row.amountColor, "#6659616a")
             }
 
             MobileEditorialText {

@@ -19,7 +19,8 @@ Item {
     property string secondaryAmountText: ""
     property string descriptionText: ""
     property string valuationText: ""
-    readonly property color amountColor: row.operationType === 0 ? DesktopTheme.income : DesktopTheme.accent
+    readonly property color amountColor: row.operationType === 2 ? DesktopTheme.transfer
+        : row.operationType === 0 ? DesktopTheme.income : DesktopTheme.accent
     property bool busy: false
     signal removeRequested(string recordId, string description)
     signal editRequested(var data)
@@ -48,7 +49,28 @@ Item {
         spacing: 0
         Cell { fraction: row.fractions[0]; text: row.dateText; font.family: DesktopTheme.mono }
         Cell { fraction: row.fractions[1]; text: row.typeText; font.family: DesktopTheme.mono; color: row.heading ? DesktopTheme.ink : DesktopTheme.muted }
-        Cell { fraction: row.fractions[2]; text: row.accountText }
+        Item {
+            width: row.width * row.fractions[2]
+            height: row.height
+            Column {
+                anchors.left: parent.left; anchors.right: parent.right
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 3
+                EditorialText {
+                    width: parent.width; text: row.accountText
+                    font.family: row.heading ? DesktopTheme.mono : DesktopTheme.sans
+                    font.pixelSize: row.heading || row.width <= 800 ? 12 : 14
+                    elide: Text.ElideRight
+                }
+                EditorialText {
+                    width: parent.width; text: row.secondaryAccountText
+                    visible: !row.heading && text.length > 0
+                    font.pixelSize: 11; color: DesktopTheme.muted
+                    elide: Text.ElideRight
+                }
+            }
+        }
         Cell { fraction: row.fractions[3]; text: row.categoryText }
         Cell { fraction: row.fractions[4]; text: row.heading ? "ОПИСАНИЕ" : row.descriptionText; visible: fraction > 0 }
         Item {

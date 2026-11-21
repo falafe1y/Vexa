@@ -152,51 +152,37 @@ QVariantMap operationRow(const services::OperationData& operation, const QUuid& 
     const bool income = operation.type == services::OperationType::Income;
     const bool transfer = operation.type == services::OperationType::Transfer;
 
-    const auto amount = money(operation.amountMinor, operation.decimalPlaces,
-                              operation.currencyCode);
-    const QString primary = (income ? QStringLiteral("+") : QStringLiteral("−")) + amount;
-
-    QString secondary;
-    if (transfer) {
-        secondary = QStringLiteral("+") + money(
-            operation.receivedAmountMinor,
-            operation.receivedDecimalPlaces,
-            operation.receivedCurrencyCode
-        );
-    }
-
-    const bool receiving = transfer && operation.toAccountId == historyAccountId;
-    QString historyAmount = primary;
-    QString historySecondary;
-    if (transfer) {
-        historyAmount = historyAccountId.isNull() ? amount : receiving ? secondary : primary;
-        if (historyAccountId.isNull() && operation.currencyCode != operation.receivedCurrencyCode) {
-            historySecondary = secondary;
-        }
-    }
-    const auto valuation = [&](const std::optional<qint64>& minor, const QString& sign) {
-        return minor ? sign + money(*minor, operation.valuationDecimalPlaces,
-                                    operation.valuationCurrencyCode) : QString{};
-    };
-    const auto primaryValuation = valuation(operation.valuationMinor,
-        income ? QStringLiteral("+") : QStringLiteral("−"));
-    const auto receivedValuation = valuation(operation.receivedValuationMinor, QStringLiteral("+"));
-    const auto historyValuation = transfer && historyAccountId.isNull()
-        ? valuation(operation.valuationMinor, {}) : receiving ? receivedValuation : primaryValuation;
+    const bool receiving = transfer && operation.incomingTransfer;
+    const auto amount = money(receiving ? operation.receivedAmountMinor : operation.amountMinor,
+        receiving ? operation.receivedDecimalPlaces : operation.decimalPlaces,
+        receiving ? operation.receivedCurrencyCode : operation.currencyCode);
+    const auto sign = income || receiving ? QStringLiteral("+") : QStringLiteral("−");
+    const auto primary = sign + amount;
+    const auto& valuationMinor = receiving ? operation.receivedValuationMinor : operation.valuationMinor;
+    const auto primaryValuation = valuationMinor
+        ? sign + money(*valuationMinor, operation.valuationDecimalPlaces, operation.valuationCurrencyCode)
+        : QString{};
+    const auto& accountName = receiving ? operation.toAccountName : operation.accountName;
+    const auto counterparty = transfer
+        ? (receiving ? QStringLiteral("← ") + operation.accountName
+                     : QStringLiteral("→ ") + operation.toAccountName) : QString{};
 
     QString subtitle;
     if (transfer) {
-        subtitle = operation.accountName + QStringLiteral(" · ") + operation.toAccountName;
+        subtitle = accountName + QLatin1Char('\n') + counterparty;
     } else {
-        subtitle = historyAccountId.isNull() ? operation.accountName : QString{};
-        if (!operation.description.isEmpty()) {
-            if (!subtitle.isEmpty()) subtitle += QStringLiteral(" · ");
-            subtitle += operation.description;
-        }
+        subtitle = historyAccountId.isNull() ? accountName : QString{};
     }
+    if (!operation.description.isEmpty()) {
+        if (!subtitle.isEmpty()) subtitle += QStringLiteral(" · ");
+        subtitle += operation.description;
+    }
+    const auto rowId = idText(operation.id) + (transfer
+        ? (receiving ? QStringLiteral(":in") : QStringLiteral(":out")) : QString{});
 
     return {
         {"id", idText(operation.id)},
+        {"rowId", rowId},
         {"dateText", operation.date.toString(operationDateFormat)},
         {"accountId", idText(operation.accountId)},
         {"secondaryId", idText(transfer ? operation.toAccountId : operation.categoryId)},
@@ -205,21 +191,21 @@ QVariantMap operationRow(const services::OperationData& operation, const QUuid& 
         {"automaticInterest", operation.automaticInterest},
         {"typeText", transfer ? QStringLiteral("Перевод")
                              : income ? QStringLiteral("Доход") : QStringLiteral("Расход")},
-        {"accountText", operation.accountName},
-        {"secondaryAccountText", transfer ? QStringLiteral("→ ") + operation.toAccountName : QString{}},
+        {"accountText", accountName},
+        {"secondaryAccountText", counterparty},
         {"categoryText", transfer ? QStringLiteral("—") : operation.categoryName},
         {"primaryAmountText", primary},
-        {"secondaryAmountText", secondary},
+        {"secondaryAmountText", QString{}},
         {"descriptionText", operation.description},
         {"iconText", transfer ? QStringLiteral("↔") : initial(operation.categoryName)},
         {"historyTitle", transfer ? QStringLiteral("Перевод") : operation.categoryName},
         {"historySubtitle", subtitle},
-        {"historyAmountText", historyAmount},
-        {"historySecondaryAmountText", historySecondary},
+        {"historyAmountText", primary},
+        {"historySecondaryAmountText", QString{}},
         {"valuationText", primaryValuation},
-        {"receivedValuationText", receivedValuation},
-        {"historyValuationText", historyValuation},
-        {"historySecondaryValuationText", historySecondary.isEmpty() ? QString{} : receivedValuation}
+        {"receivedValuationText", QString{}},
+        {"historyValuationText", primaryValuation},
+        {"historySecondaryValuationText", QString{}}
     };
 }
 

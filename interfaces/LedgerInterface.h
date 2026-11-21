@@ -208,11 +208,11 @@ private:
     ReadListModel categories_{{"id", "name", "type", "typeText", "initial"}, this};
     ReadListModel incomeCategories_{{"id", "name", "type", "typeText", "initial"}, this};
     ReadListModel expenseCategories_{{"id", "name", "type", "typeText", "initial"}, this};
-    ReadListModel history_{{"id", "dateText", "accountId", "secondaryId", "amountInput", "type", "typeText", "accountText",
+    ReadListModel history_{{"id", "rowId", "dateText", "accountId", "secondaryId", "amountInput", "type", "typeText", "accountText",
         "secondaryAccountText", "categoryText", "primaryAmountText",
         "secondaryAmountText", "descriptionText", "iconText", "historyTitle", "historySubtitle",
         "historyAmountText", "historySecondaryAmountText", "valuationText", "receivedValuationText",
-        "historyValuationText", "historySecondaryValuationText", "automaticInterest"}, this};
+        "historyValuationText", "historySecondaryValuationText", "automaticInterest"}, this, QStringLiteral("rowId")};
     ReadListModel expenseSummary_{{"id", "name", "amountText", "shareText",
         "isOther", "startAngle", "sweepAngle"}, this};
 };

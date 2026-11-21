@@ -81,6 +81,8 @@ struct OperationData
 
     QString description;
     bool automaticInterest = false;
+    // Сторона строки истории; исходные реквизиты перевода сохраняются для редактирования.
+    bool incomingTransfer = false;
 
     // Оценка по текущему сохранённому курсу, отдельно от проведённых сумм.
     QString valuationCurrencyCode;

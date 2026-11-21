@@ -31,8 +31,7 @@ Basic.ItemDelegate {
     readonly property color amountColor: row.type === 0 ? MobileTheme.historyIncome
         : row.type === 1 ? MobileTheme.historyExpense : MobileTheme.historyTransfer
     readonly property string summary: row.type === 2
-        ? row.accountText + " " + row.secondaryAccountText
-          + " · " + row.primaryAmountText + " / " + row.secondaryAmountText
+        ? row.accountText + " " + row.secondaryAccountText + " · " + row.primaryAmountText
         : row.accountText + " · " + row.categoryText + " · " + row.primaryAmountText
 
     signal actionsRequested(var data)
@@ -84,6 +83,8 @@ Basic.ItemDelegate {
                 Layout.fillWidth: true
                 visible: text.length > 0
                 text: row.historySubtitle
+                wrapMode: row.type === 2 ? Text.Wrap : Text.NoWrap
+                maximumLineCount: row.type === 2 ? 3 : 1
                 font.pixelSize: 12
                 color: MobileTheme.muted
             }
@@ -91,7 +92,8 @@ Basic.ItemDelegate {
 
         ColumnLayout {
             Layout.maximumWidth: Math.min(160, row.width * 0.43)
-            Layout.minimumWidth: 0
+            Layout.preferredWidth: Math.min(160, row.width * 0.43)
+            Layout.minimumWidth: Math.min(110, row.width * 0.38)
             spacing: 5
 
             MobileEditorialText {
