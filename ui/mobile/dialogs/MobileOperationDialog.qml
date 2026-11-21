@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic as Basic
 import QtQuick.Layouts
-import QtQuick.Shapes
 
 MobileFormDialog {
     id: dialog
@@ -10,11 +9,9 @@ MobileFormDialog {
     required property var ledger
     property int operationType: 0
     property var editData: null
-    property string operationDateText: ""
+    property alias operationDateText: dateButton.text
 
     readonly property bool isTransfer: operationType === 2
-    readonly property var dateLocale: Qt.locale("ru_RU")
-    readonly property string dateFormat: "dd.MM.yyyy"
     readonly property string currencyCode: accountBox.currentIndex >= 0
         ? ledger.accountsModel.row(accountBox.currentIndex).currencyCode ?? "" : ""
 
@@ -98,17 +95,6 @@ MobileFormDialog {
         color: dialog.sheetStyle ? MobileTheme.muted : MobileTheme.ink
     }
 
-    component CalendarButton: MobileActionButton {
-        flat: false
-        cornerRadius: 0
-        font.family: MobileTheme.serif
-        font.pixelSize: 24
-        font.bold: false
-        Layout.preferredWidth: 44
-        implicitWidth: 44
-        implicitHeight: 44
-        padding: 0
-    }
 
     body: ColumnLayout {
         width: parent.width
@@ -279,48 +265,14 @@ MobileFormDialog {
 
             FieldLabel { text: "Дата" }
 
-            Basic.Button {
+            MobileDateField {
                 id: dateButton
-
                 Layout.fillWidth: true
-                implicitHeight: 43
-                padding: 0
-                text: dialog.operationDateText
+                font.family: MobileTheme.sans
+                font.pixelSize: 16
+                underlineColor: MobileTheme.ink
+                todayText: dialog.ledger.currentDateText()
                 Accessible.name: "Дата операции, " + text
-                onClicked: calendar.open()
-
-                contentItem: RowLayout {
-                    MobileEditorialText {
-                        Layout.fillWidth: true
-                        text: dateButton.text
-                        font.pixelSize: 16
-                    }
-
-                    Shape {
-                        Layout.rightMargin: 2
-                        Layout.preferredWidth: 24
-                        Layout.preferredHeight: 24
-
-                        ShapePath {
-                            strokeWidth: 1.5
-                            strokeColor: MobileTheme.ink
-                            fillColor: "transparent"
-                            capStyle: ShapePath.RoundCap
-                            joinStyle: ShapePath.RoundJoin
-                            PathSvg { path: "M4 6h16v14H4z M8 4v4 M16 4v4 M4 10h16 M8 14h2 M14 14h2" }
-                        }
-                    }
-                }
-
-                background: Rectangle {
-                    color: dateButton.down ? MobileTheme.soft : "transparent"
-                    Rectangle {
-                        anchors.bottom: parent.bottom
-                        width: parent.width
-                        height: dateButton.visualFocus ? 2 : 1
-                        color: dateButton.visualFocus ? MobileTheme.accent : MobileTheme.ink
-                    }
-                }
             }
         }
 
@@ -408,14 +360,13 @@ MobileFormDialog {
 
             FieldLabel { text: "Дата" }
 
-            MobileInputField {
+            MobileDateField {
                 id: dateField
-
                 Layout.fillWidth: true
-                Accessible.name: "Дата"
-                placeholderText: "ДД.ММ.ГГГГ"
-                inputMask: "00.00.0000"
-                inputMethodHints: Qt.ImhDigitsOnly
+                font.family: MobileTheme.sans
+                font.pixelSize: 16
+                todayText: dialog.ledger.currentDateText()
+                Accessible.name: "Дата операции, " + text
             }
         }
     }
@@ -456,144 +407,4 @@ MobileFormDialog {
         }
     }
 
-    MobileFormDialog {
-        id: calendar
-
-        property int monthIndex: 0
-
-        parent: dialog.parent
-        z: dialog.z + 1
-        sheetStyle: true
-        sheetDimColor: "#61031528"
-        title: "Дата операции"
-
-        Basic.CalendarModel {
-            id: months
-
-            from: "0001-01-01"
-            to: "9999-12-31"
-        }
-
-        function chooseDate(dateText: string) {
-            dialog.operationDateText = dateText
-            close()
-        }
-
-        onAboutToShow: {
-            if (InputMethod.visible)
-                InputMethod.hide()
-            const date = dialog.operationDateText.split(".")
-            monthIndex = months.indexOf(Number(date[2]), Number(date[1]) - 1)
-        }
-
-        body: ColumnLayout {
-            width: parent.width
-            spacing: 0
-
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.bottomMargin: 10
-
-                CalendarButton {
-                    text: "‹"
-                    Accessible.name: "Предыдущий месяц"
-                    enabled: calendar.monthIndex > 0
-                    onClicked: --calendar.monthIndex
-                }
-
-                MobileEditorialText {
-                    Layout.fillWidth: true
-                    text: month.title.charAt(0).toUpperCase() + month.title.slice(1)
-                    font.family: MobileTheme.serif
-                    font.pixelSize: 17
-                    horizontalAlignment: Text.AlignHCenter
-                }
-
-                CalendarButton {
-                    text: "›"
-                    Accessible.name: "Следующий месяц"
-                    enabled: calendar.monthIndex + 1 < months.count
-                    onClicked: ++calendar.monthIndex
-                }
-            }
-
-            Basic.DayOfWeekRow {
-                Layout.fillWidth: true
-                locale: dialog.dateLocale
-                spacing: 0
-
-                delegate: MobileEditorialText {
-                    required property string shortName
-
-                    text: shortName
-                    font.family: MobileTheme.mono
-                    font.pixelSize: 11
-                    color: MobileTheme.muted
-                    horizontalAlignment: Text.AlignHCenter
-                }
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 1
-                color: MobileTheme.line
-            }
-
-            Basic.MonthGrid {
-                id: month
-
-                Layout.fillWidth: true
-                Layout.preferredHeight: 234
-                month: months.monthAt(calendar.monthIndex)
-                year: months.yearAt(calendar.monthIndex)
-                locale: dialog.dateLocale
-                spacing: 0
-
-                delegate: Basic.Button {
-                    id: day
-
-                    required property var model
-                    readonly property string dateText: Qt.formatDate(model.date, dialog.dateFormat)
-                    readonly property bool selected: dateText === dialog.operationDateText
-
-                    opacity: model.month === month.month ? 1 : 0
-                    enabled: model.month === month.month
-                    text: String(model.day)
-                    padding: 0
-                    Accessible.name: dateText
-                    Accessible.selected: selected
-                    onClicked: calendar.chooseDate(dateText)
-
-                    contentItem: MobileEditorialText {
-                        text: day.text
-                        font.family: MobileTheme.mono
-                        font.pixelSize: 13
-                        horizontalAlignment: Text.AlignHCenter
-                        color: day.selected ? MobileTheme.sidebar
-                            : day.model.today ? MobileTheme.accent : MobileTheme.ink
-                    }
-
-                    background: Rectangle {
-                        color: day.selected ? MobileTheme.ink : day.down ? MobileTheme.soft : "transparent"
-                        border.width: day.visualFocus ? 1 : 0
-                        border.color: MobileTheme.accent
-                    }
-                }
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 1
-                color: MobileTheme.line
-            }
-
-            MobileActionButton {
-                Layout.fillWidth: true
-                flat: true
-                text: "Сегодня"
-                actionColor: MobileTheme.accent
-                onClicked: calendar.chooseDate(dialog.ledger.currentDateText())
-            }
-        }
-    }
 }

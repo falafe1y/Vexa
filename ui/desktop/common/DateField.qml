@@ -9,6 +9,8 @@ import UI
 Basic.Button {
     id: control
 
+    property string fieldLabel: "Дата"
+
     readonly property var dateLocale: Qt.locale("ru_RU")
     readonly property string dateFormat: "dd.MM.yyyy"
 
@@ -50,7 +52,7 @@ Basic.Button {
         color: control.down ? DesktopTheme.soft : "transparent"
 
         EditorialText {
-            text: "Дата"
+            text: control.fieldLabel
             font.pixelSize: 11
             color: DesktopTheme.muted
         }

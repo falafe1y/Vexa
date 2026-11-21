@@ -10,7 +10,9 @@ ColumnLayout {
     property alias rateText: annualRate.text
     property alias payout: payoutBox.currentIndex
     property alias basis: basisBox.currentIndex
-    property alias startText: startDate.text
+    required property Component dateFieldComponent
+    property string startText: ""
+    onStartTextChanged: if (startDate.item && startDate.item.text !== startText) startDate.item.text = startText
     property alias paymentDay: dayBox.value
     spacing: 6
 
@@ -122,11 +124,16 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 4
             Label { text: "Начало расчёта" }
-            Input {
+            Loader {
                 id: startDate
+                Layout.fillWidth: true
                 enabled: !fields.editing
-                placeholderText: "ДД.ММ.ГГГГ"
-                Accessible.name: "Дата начала расчёта"
+                sourceComponent: fields.dateFieldComponent
+                onLoaded: item.text = fields.startText
+            }
+            Connections {
+                target: startDate.item
+                function onTextChanged() { fields.startText = startDate.item.text }
             }
         }
         ColumnLayout {

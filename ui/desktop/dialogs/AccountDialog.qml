@@ -124,6 +124,12 @@ FormDialog {
             visible: dialog.savingsMode
             theme: DesktopTheme
             editing: dialog.editData !== null
+            dateFieldComponent: Component {
+                DateField {
+                    fieldLabel: ""
+                    Accessible.name: "Дата начала расчёта, " + text
+                }
+            }
         }
         FormError { Layout.fillWidth: true; message: dialog.errorText }
     }

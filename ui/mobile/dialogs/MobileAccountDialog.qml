@@ -132,6 +132,13 @@ MobileFormDialog {
             visible: dialog.savingsMode
             theme: MobileTheme
             editing: dialog.editData !== null
+            dateFieldComponent: Component {
+                MobileDateField {
+                    calendarTitle: "Начало расчёта"
+                    todayText: dialog.ledger.savingsTodayText()
+                    Accessible.name: "Дата начала расчёта, " + text
+                }
+            }
         }
         MobileEditorialText {
             Layout.fillWidth: true

@@ -96,6 +96,7 @@ if(ANDROID OR IOS OR VEXA_MOBILE_UI OR VEXA_TABLET_UI)
     set(vexa_ui_entry_files ${vexa_ui_dir}/${vexa_ui_entry_type}.qml)
     set(vexa_mobile_files
         ui/mobile/common/MobileCategoryIcon.qml
+        ui/mobile/common/MobileDateField.qml
         ui/mobile/pages/dashboard/MobileAccountChip.qml
         ui/mobile/pages/dashboard/MobileAccountStrip.qml
         ui/mobile/pages/dashboard/MobileHistorySection.qml
