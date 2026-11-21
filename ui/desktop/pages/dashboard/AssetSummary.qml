@@ -5,6 +5,7 @@ import UI
 Item {
     id: summary
 
+    required property var ledger
     required property string totalText
     required property string accountsCaption
 
@@ -55,7 +56,7 @@ Item {
             required property string modelData
 
             readonly property bool dark: index === 0
-            readonly property bool unavailable: index >= 2
+            readonly property bool unavailable: index === 2
 
             readonly property int cellPad:
                 summary.small ? 16 :
@@ -78,6 +79,17 @@ Item {
             height: summary.narrow ? 144 : summary.height
 
             color: dark ? DesktopTheme.ink : "transparent"
+
+            TapHandler {
+                enabled: tile.index === 1 || tile.index === 3
+                onTapped: summary.ledger.selectedAsset = tile.index === 3 ? 1 : 0
+            }
+            Rectangle {
+                anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+                height: 2; color: DesktopTheme.accent
+                visible: tile.index === 1 && summary.ledger.selectedAsset === 0
+                    || tile.index === 3 && summary.ledger.selectedAsset === 1
+            }
 
             Rectangle {
                 visible: !tile.dark
@@ -125,7 +137,8 @@ Item {
 
                 text: tile.unavailable
                     ? "—"
-                    : summary.totalText
+                    : tile.index === 0 ? summary.totalText
+                    : tile.index === 1 ? summary.ledger.fiatBalanceText : summary.ledger.investmentBalanceText
 
                 font.pixelSize:
                     tile.dark
@@ -151,7 +164,8 @@ Item {
 
                 text: tile.unavailable
                     ? "В разработке"
-                    : summary.accountsCaption
+                    : tile.index === 0 ? summary.accountsCaption
+                    : tile.index === 1 ? summary.ledger.fiatAccountsCaption : summary.ledger.investmentAccountsCaption
 
                 color: tile.dark
                     ? DesktopTheme.line

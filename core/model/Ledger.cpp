@@ -143,6 +143,16 @@ Ledger Ledger::fromStoredData(
 
 // Валидация не изменяет журнал. После успешной записи в БД сервис
 // вызывает apply*Update в том же рабочем потоке.
+void Ledger::setSavingsTerms(const QUuid& id, SavingsTerms terms)
+{
+    if (account(id).type() != AccountType::Savings)
+        throw std::invalid_argument("Условия доступны только накопительным счетам");
+    const auto old = savings_.constFind(id);
+    if (old != savings_.cend() && !old->sameContract(terms))
+        throw std::invalid_argument("Тип и период расчёта накопительного счёта изменить нельзя");
+    savings_.insert(id, std::move(terms));
+}
+
 void Ledger::validateAccountUpdate(const Account& replacement) const
 {
     const auto& original = requireAccount(replacement.id());
@@ -150,6 +160,9 @@ void Ledger::validateAccountUpdate(const Account& replacement) const
         throw std::invalid_argument("Archived records cannot be edited");
     }
 
+    if ((original.type() == AccountType::Savings || replacement.type() == AccountType::Savings)
+        && (original.type() != replacement.type() || original.currency() != replacement.currency()))
+        throw std::invalid_argument("Тип и валюту накопительного счёта изменить нельзя");
     if (replacement.currency() != original.currency() && isAccountUsed(replacement.id())) {
         throw std::invalid_argument("Cannot change currency of an account used in operations");
     }
@@ -248,6 +261,12 @@ void Ledger::applyOperationUpdate(const Operation& replacement)
         [&](const Operation& item) { return item.id() == replacement.id(); });
     Q_ASSERT(position != operations_.end());
     *position = replacement;
+}
+
+void Ledger::closeSavings(const QUuid& id, QDate date)
+{
+    const auto it = savings_.constFind(id);
+    if (it != savings_.cend() && !it->closed().isValid()) savings_.insert(id, it->close(date));
 }
 
 void Ledger::addAccount(const Account& account)
@@ -369,12 +388,12 @@ Money Ledger::debt(const QUuid& accountId) const
     return zero;
 }
 
-Money Ledger::totalBalance(Currency targetCurrency) const
+Money Ledger::totalBalance(Currency targetCurrency, int assetClass) const
 {
     std::map<std::string_view, Money> subtotals;
 
     for (const auto& account : accounts_) {
-        if (account.isArchived()) {
+        if (account.isArchived() || (assetClass >= 0 && account.assetClass() != assetClass)) {
             continue;
         }
 
@@ -395,6 +414,7 @@ Money Ledger::totalBalance(Currency targetCurrency) const
 
     for (const auto& entry : subtotals) {
         const Money& subtotal = entry.second;
+        if (subtotal.minorUnits() == 0) continue;
         const auto rate = rates_.rate(subtotal.currency(), targetCurrency);
         total = total + rate.convert(subtotal);
     }
@@ -506,6 +526,7 @@ void Ledger::removeAccount(const QUuid& id)
     }
 
     accounts_.remove(id);
+    savings_.remove(id);
 }
 
 void Ledger::removeCategory(const QUuid& id)
@@ -554,6 +575,7 @@ void Ledger::swap(Ledger& other) noexcept
     categories_.swap(other.categories_);
     operations_.swap(other.operations_);
     std::swap(rates_, other.rates_);
+    savings_.swap(other.savings_);
 }
 
 const Account& Ledger::requireAccount(const QUuid& accountId) const

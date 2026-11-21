@@ -2,6 +2,7 @@
 
 #include "Database.h"
 #include "Ledger.h"
+#include "SavingsService.h"
 
 namespace services {
 
@@ -11,6 +12,10 @@ ArchiveService::Result ArchiveService::removeAccount(
     const bool used = ledger_.isAccountUsed(id);
 
     auto candidate = ledger_;
+    if (candidate.account(id).type() == core::model::AccountType::Savings) {
+        candidate.closeSavings(id, SavingsService::today());
+        database_.saveSavingsTerms(id, candidate.savingsTerms().constFind(id).value());
+    }
 
     if (used) {
         candidate.archiveAccount(id);

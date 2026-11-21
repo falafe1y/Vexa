@@ -32,7 +32,7 @@ MobileFormDialog {
         descriptionField.text = ""
         operationDateText = ledger.currentDateText()
         dateField.text = operationDateText
-        const selectedIndex = accountBox.indexOfValue(accountId)
+        const selectedIndex = accountBox.indexOfValue(accountId || ledger.suggestedAccountId())
         accountBox.currentIndex = selectedIndex >= 0 ? selectedIndex : accountBox.count > 0 ? 0 : -1
         receiverBox.currentIndex = receiverBox.count > 1
             ? (accountBox.currentIndex === 0 ? 1 : 0) : -1

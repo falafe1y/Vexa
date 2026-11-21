@@ -53,6 +53,7 @@ Account::Account(
     case AccountType::Cash:
     case AccountType::DebitCard:
     case AccountType::CreditCard:
+    case AccountType::Savings:
         break;
 
     default:
@@ -60,6 +61,9 @@ Account::Account(
             "Unsupported account type"
             );
     }
+
+    if (type_ == AccountType::Savings && openingBalance_.minorUnits() < 0)
+        throw std::invalid_argument("Сумма накопительного счёта не может быть отрицательной");
 
     if (creditLimit_.currency() != currency()) {
         throw std::invalid_argument(

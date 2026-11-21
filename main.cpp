@@ -4,6 +4,7 @@
 #include "UpdateService.h"
 #include "UpdateInterface.h"
 #include "ExchangeRateService.h"
+#include "SavingsClock.h"
 
 #include <QDebug>
 #include <QDir>
@@ -82,6 +83,7 @@ int main(int argc, char* argv[])
             );
 
         services::ExchangeRateService exchangeRates{service};
+        services::SavingsClock savingsClock{service};
         services::SettingsService settings;
         interfaces::LedgerInterface ledgerInterface{service, settings};
         services::UpdateService updateService;

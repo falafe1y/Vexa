@@ -39,12 +39,16 @@ Operation::Operation(
     QUuid id,
     QDate date,
     Details details,
-    QString description)
+    QString description, bool savingsInterest)
     : id_(id),
     date_(date),
     details_(std::move(details)),
-    description_(std::move(description))
+    description_(std::move(description)),
+    savingsInterest_(savingsInterest)
 {
+    if (savingsInterest_ && !std::holds_alternative<Income>(details_))
+        throw std::invalid_argument("Проценты должны быть доходной операцией");
+
     if (id_.isNull()) {
         throw std::invalid_argument(
             "Operation ID must not be null"

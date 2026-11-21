@@ -18,6 +18,7 @@ LedgerInterface::LedgerInterface(services::LedgerService& service,
     totalDecimalPlaces_ = core::model::Currency::fromCode(
         totalCurrencyCode_.toStdString()).decimalPlaces();
     totalBalanceText_ = QStringLiteral("—");
+    historyFilter_.assetClass = selectedAsset_;
 
     connect(this, &LedgerInterface::commandStateChanged,
             this, &LedgerInterface::availabilityChanged);
@@ -44,6 +45,7 @@ LedgerInterface::LedgerInterface(services::LedgerService& service,
                 rows.push_back(presentation::accountRow(account));
             }
             accounts_.setRows(rows);
+            rebuildAccountViews();
             if (!historyFilter_.accountId.isNull()
                 && !accountDecimalPlaces_.contains(historyFilter_.accountId)) {
                 setHistoryAccountId({});
@@ -79,6 +81,23 @@ LedgerInterface::LedgerInterface(services::LedgerService& service,
         reloadExpenseSummary();
         reloadHistoryKeepingRows();
     }, Qt::QueuedConnection);
+
+    connect(&service_, &services::LedgerService::savingsChanged, this, [this] {
+        if (!ready_) return;
+        service_.requestAccounts();
+        service_.requestCategories();
+        service_.requestTotalBalance(totalCurrencyCode_);
+        reloadExpenseSummary();
+        reloadHistoryKeepingRows();
+    }, Qt::QueuedConnection);
+
+    connect(&service_, &services::LedgerService::assetBalancesReady, this,
+        [this](qint64 fiat, bool hasFiat, qint64 investment, bool hasInvestment, const QString& code) {
+            if (code != totalCurrencyCode_) return;
+            fiatBalanceText_ = hasFiat ? presentation::money(fiat, totalDecimalPlaces_, code) : QStringLiteral("—");
+            investmentBalanceText_ = hasInvestment ? presentation::money(investment, totalDecimalPlaces_, code) : QStringLiteral("—");
+            emit assetBalancesChanged();
+        }, Qt::QueuedConnection);
 
     connect(&service_, &services::LedgerService::totalBalanceUnavailable, this,
         [this](const QString& currencyCode) {
@@ -159,7 +178,7 @@ LedgerInterface::LedgerInterface(services::LedgerService& service,
 
 bool LedgerInterface::canAddOperation() const noexcept
 {
-    return ready_ && !commandPending_ && accounts_.count() > 0;
+    return ready_ && !commandPending_ && visibleAccounts_.count() > 0;
 }
 
 bool LedgerInterface::canTransfer() const noexcept
@@ -201,6 +220,8 @@ bool LedgerInterface::setBaseCurrencyCode(const QString& code)
             totalCurrencyCode_.toStdString()).decimalPlaces();
         emit baseCurrencyChanged();
         totalBalanceText_ = QStringLiteral("—");
+        fiatBalanceText_ = investmentBalanceText_ = QStringLiteral("—");
+        emit assetBalancesChanged();
         emit totalBalanceChanged();
         if (ready_) {
             service_.requestTotalBalance(totalCurrencyCode_);

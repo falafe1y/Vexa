@@ -16,6 +16,7 @@ ColumnLayout {
     spacing: 0
 
     MobileAssetSummary {
+        ledger: page.ledger
         Layout.fillWidth: true
         Layout.topMargin: page.compact ? 8 : 21
         Layout.leftMargin: MobileTheme.pagePadding
@@ -84,7 +85,7 @@ ColumnLayout {
         ledger: page.ledger
         compact: page.compact
         showAllAccounts: false
-        visible: page.ledger.accountsModel.count > 0
+        visible: page.ledger.visibleAccountsModel.count > 0
     }
 
     MobileEditorialText {
@@ -92,7 +93,7 @@ ColumnLayout {
         Layout.leftMargin: MobileTheme.pagePadding
         Layout.rightMargin: MobileTheme.pagePadding
         Layout.bottomMargin: 13
-        visible: page.ledger.ready && page.ledger.accountsModel.count === 0
+        visible: page.ledger.ready && page.ledger.visibleAccountsModel.count === 0
         text: "Счетов пока нет"
         color: MobileTheme.muted
     }

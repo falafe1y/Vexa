@@ -1,4 +1,5 @@
 #include "LedgerPresentation.h"
+#include "SavingsService.h"
 
 #include <QLocale>
 #include <QTextBoundaryFinder>
@@ -38,6 +39,8 @@ QString accountTypeText(core::model::AccountType type)
         return QStringLiteral("Дебетовая карта");
     case core::model::AccountType::CreditCard:
         return QStringLiteral("Кредитная карта");
+    case core::model::AccountType::Savings:
+        return QStringLiteral("Накопительный счёт");
     }
     return {};
 }
@@ -100,7 +103,19 @@ QVariantMap accountRow(const services::AccountData& account)
         return money(amount, account.decimalPlaces, account.currencyCode);
     };
 
+    QString rateText;
+    if (account.savings) {
+        rateText = editableAmount(account.savings->annualRate(services::SavingsService::today()), 4);
+        while (rateText.endsWith(QLatin1Char('0'))) rateText.chop(1);
+        if (rateText.endsWith(QLatin1Char(','))) rateText.chop(1);
+    }
     return {
+        {"assetClass", account.assetClass},
+        {"annualRateInput", rateText},
+        {"savingsPayout", account.savings ? static_cast<int>(account.savings->payout()) : 0},
+        {"savingsBasis", account.savings ? static_cast<int>(account.savings->basis()) : 0},
+        {"savingsStartDate", account.savings ? account.savings->start().toString(operationDateFormat) : QString{}},
+        {"savingsPaymentDay", account.savings ? account.savings->paymentDay() : 1},
         {"id", idText(account.id)},
         {"name", account.name},
         {"typeText", accountTypeText(account.type)},
@@ -187,6 +202,7 @@ QVariantMap operationRow(const services::OperationData& operation, const QUuid& 
         {"secondaryId", idText(transfer ? operation.toAccountId : operation.categoryId)},
         {"amountInput", editableAmount(operation.amountMinor, operation.decimalPlaces)},
         {"type", static_cast<int>(operation.type)},
+        {"automaticInterest", operation.automaticInterest},
         {"typeText", transfer ? QStringLiteral("Перевод")
                              : income ? QStringLiteral("Доход") : QStringLiteral("Расход")},
         {"accountText", operation.accountName},

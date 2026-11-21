@@ -17,6 +17,15 @@ class LedgerInterface final : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(bool ready READ isReady NOTIFY readyChanged)
+    Q_PROPERTY(int selectedAsset READ selectedAsset WRITE setSelectedAsset NOTIFY selectedAssetChanged)
+    Q_PROPERTY(QString selectedAssetName READ selectedAssetName NOTIFY selectedAssetChanged)
+    Q_PROPERTY(QString fiatBalanceText READ fiatBalanceText NOTIFY assetBalancesChanged)
+    Q_PROPERTY(QString investmentBalanceText READ investmentBalanceText NOTIFY assetBalancesChanged)
+    Q_PROPERTY(QString selectedAssetBalanceText READ selectedAssetBalanceText NOTIFY assetBalancesChanged)
+    Q_PROPERTY(QString selectedAccountsCaption READ selectedAccountsCaption NOTIFY accountsChanged)
+    Q_PROPERTY(QString fiatAccountsCaption READ fiatAccountsCaption NOTIFY accountsChanged)
+    Q_PROPERTY(QString investmentAccountsCaption READ investmentAccountsCaption NOTIFY accountsChanged)
+    Q_PROPERTY(QAbstractItemModel* visibleAccountsModel READ visibleAccountsModel CONSTANT)
     Q_PROPERTY(QString totalBalanceText READ totalBalanceText NOTIFY totalBalanceChanged)
     Q_PROPERTY(bool historyLoading READ isHistoryLoading NOTIFY historyStateChanged)
     Q_PROPERTY(bool historyLoadingMore READ isHistoryLoadingMore NOTIFY historyStateChanged)
@@ -50,6 +59,26 @@ public:
                              QObject* parent = nullptr);
 
     bool isReady() const noexcept { return ready_; }
+    int selectedAsset() const noexcept { return selectedAsset_; }
+    void setSelectedAsset(int asset);
+    QString selectedAssetName() const;
+    QString fiatBalanceText() const { return fiatBalanceText_; }
+    QString investmentBalanceText() const { return investmentBalanceText_; }
+    QString selectedAssetBalanceText() const { return selectedAsset_ == 1 ? investmentBalanceText_ : fiatBalanceText_; }
+    QString selectedAccountsCaption() const;
+    QString fiatAccountsCaption() const;
+    QString investmentAccountsCaption() const;
+    QAbstractItemModel* visibleAccountsModel() noexcept { return &visibleAccounts_; }
+    Q_INVOKABLE QString suggestedAccountId() const;
+    Q_INVOKABLE QVariantMap accountDetails(const QString& id) const;
+    Q_INVOKABLE QString savingsTodayText() const;
+    Q_INVOKABLE int savingsPaymentDay() const;
+    Q_INVOKABLE bool createSavingsAccount(const QString& name, const QString& currencyCode,
+        const QString& amount, const QString& annualRate, int payout, int basis,
+        const QString& startDate, int paymentDay);
+    Q_INVOKABLE bool updateSavingsAccount(const QString& id, const QString& name, const QString& currencyCode,
+        const QString& amount, const QString& annualRate, int payout, int basis,
+        const QString& startDate, int paymentDay);
     const QString& totalBalanceText() const noexcept { return totalBalanceText_; }
     bool isHistoryLoading() const noexcept { return historyLoading_; }
     bool isHistoryLoadingMore() const noexcept
@@ -115,6 +144,8 @@ public:
     Q_INVOKABLE bool removeOperation(const QString& id);
 
 signals:
+    void selectedAssetChanged();
+    void assetBalancesChanged();
     void readyChanged();
     void totalBalanceChanged();
     void expenseSummaryChanged();
@@ -129,6 +160,8 @@ signals:
     void errorOccurred(const QString& message);
 
 private:
+    static QStringList accountRoles();
+    void rebuildAccountViews();
     void requestHistoryPage();
     void historyFilterUpdated();
     void acceptHistoryPage(const services::OperationPage& page);
@@ -142,6 +175,9 @@ private:
     services::LedgerService& service_;
     services::SettingsService& settings_;
 
+    int selectedAsset_ = 0;
+    QString fiatBalanceText_ = QStringLiteral("—");
+    QString investmentBalanceText_ = QStringLiteral("—");
     QString totalCurrencyCode_;
     int totalDecimalPlaces_ = 0;
     QString totalBalanceText_;
@@ -167,8 +203,8 @@ private:
     bool expenseSummaryReloadPending_ = false;
     bool expenseSummaryFailed_ = false;
 
-    ReadListModel accounts_{{"id", "name", "type", "typeText", "currencyCode", "openingInput", "limitInput", "isCreditCard",
-        "primaryLabel", "primaryText", "balanceText", "creditLimitText", "debtText", "includeDebtInTotal"}, this};
+    ReadListModel accounts_{accountRoles(), this};
+    ReadListModel visibleAccounts_{accountRoles(), this};
     ReadListModel categories_{{"id", "name", "type", "typeText", "initial"}, this};
     ReadListModel incomeCategories_{{"id", "name", "type", "typeText", "initial"}, this};
     ReadListModel expenseCategories_{{"id", "name", "type", "typeText", "initial"}, this};
@@ -176,7 +212,7 @@ private:
         "secondaryAccountText", "categoryText", "primaryAmountText",
         "secondaryAmountText", "descriptionText", "iconText", "historyTitle", "historySubtitle",
         "historyAmountText", "historySecondaryAmountText", "valuationText", "receivedValuationText",
-        "historyValuationText", "historySecondaryValuationText"}, this};
+        "historyValuationText", "historySecondaryValuationText", "automaticInterest"}, this};
     ReadListModel expenseSummary_{{"id", "name", "amountText", "shareText",
         "isOther", "startAngle", "sweepAngle"}, this};
 };

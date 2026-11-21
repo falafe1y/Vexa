@@ -230,7 +230,7 @@ Item {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         visible: !row.heading
-        enabled: !row.busy
+        enabled: !row.busy && !(row.operation?.automaticInterest ?? false)
         label: "Действия с операцией " + row.operationTitle
         onEditRequested: row.editRequested({
             id: row.operation.id,

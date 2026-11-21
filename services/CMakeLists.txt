@@ -29,6 +29,9 @@ add_library(services STATIC
     ExchangeRateService.cpp
     ExchangeRateSchedule.h
     ExchangeRateSchedule.cpp
+
+    SavingsService.h SavingsService.cpp
+    SavingsClock.h SavingsClock.cpp
 )
 
 target_compile_features(services PUBLIC cxx_std_20)

@@ -243,4 +243,38 @@ bool LedgerInterface::removeOperation(const QString& id)
     return executeUiCommand(QStringLiteral("removeOperation"), [&] { service_.removeOperation(readId(id)); });
 }
 
+
+namespace {
+core::model::SavingsTerms readSavingsTerms(const QString& input, int payout, int basis,
+                                         const QString& startDate, int paymentDay)
+{
+    auto rateText = input.trimmed();
+    if (rateText.endsWith(QLatin1Char('%'))) rateText.chop(1);
+    const auto annualUnits = readMinorUnits(rateText.trimmed(), 4);
+    const auto start = readDate(startDate);
+    return {start, static_cast<core::model::SavingsPayout>(payout),
+        static_cast<core::model::SavingsBasis>(basis), paymentDay, {{start, annualUnits}}};
+}
+}
+
+bool LedgerInterface::createSavingsAccount(const QString& name, const QString& code,
+    const QString& amount, const QString& rate, int payout, int basis, const QString& start, int day)
+{
+    return executeUiCommand(QStringLiteral("createAccount"), [&] {
+        const auto currency = core::model::Currency::fromCode(code.toStdString());
+        service_.createSavingsAccount(name, code, readMinorUnits(amount, currency.decimalPlaces()),
+            readSavingsTerms(rate, payout, basis, start, day));
+    });
+}
+
+bool LedgerInterface::updateSavingsAccount(const QString& id, const QString& name, const QString& code,
+    const QString& amount, const QString& rate, int payout, int basis, const QString& start, int day)
+{
+    return executeUiCommand(QStringLiteral("updateAccount"), [&] {
+        const auto currency = core::model::Currency::fromCode(code.toStdString());
+        service_.updateSavingsAccount(readId(id), name, code, readMinorUnits(amount, currency.decimalPlaces()),
+            readSavingsTerms(rate, payout, basis, start, day));
+    });
+}
+
 } // namespace interfaces

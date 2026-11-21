@@ -18,7 +18,7 @@ ColumnLayout {
         Layout.fillWidth: true
         landscape: section.landscape
         number: "01."
-        title: section.landscape ? "Счета / Фиат" : "Счета"
+        title: "Счета / " + section.ledger.selectedAssetName
         actions: [
             MobileActionButton {
                 text: section.landscape ? "+ ДОБАВИТЬ СЧЁТ" : "+ СЧЁТ"
@@ -50,7 +50,7 @@ ColumnLayout {
         orientation: section.landscape ? ListView.Vertical : ListView.Horizontal
         flickableDirection: section.landscape ? Flickable.VerticalFlick : Flickable.HorizontalFlick
         spacing: section.landscape ? 0 : 10
-        model: section.ledger.accountsModel
+        model: section.ledger.visibleAccountsModel
         interactive: section.landscape ? count > 3 : count > cardsPerRow
 
         Basic.ScrollIndicator.horizontal: Basic.ScrollIndicator {}
@@ -96,7 +96,7 @@ ColumnLayout {
 
         MobileEditorialText {
             Layout.fillWidth: true
-            text: section.ledger.accountsCaption
+            text: section.ledger.selectedAccountsCaption
             font.family: MobileTheme.mono
             font.pixelSize: 12
             color: MobileTheme.muted

@@ -152,6 +152,7 @@ Database::Database(const QString& filePath)
         executeSql(QStringLiteral("PRAGMA foreign_keys = ON"));
 
         createTables();
+        migrateSavings();
     } catch (...) {
         QSqlDatabase::removeDatabase(
             QSqlDatabase::defaultConnectionName()
@@ -183,7 +184,7 @@ void Database::createTables()
         CREATE TABLE IF NOT EXISTS accounts (
             id TEXT PRIMARY KEY NOT NULL,
             name TEXT NOT NULL,
-            type INTEGER NOT NULL CHECK (type IN (0, 1, 2)),
+            type INTEGER NOT NULL CHECK (type IN (0, 1, 2, 3)),
             currency_code TEXT NOT NULL,
 
             opening_balance_minor INTEGER NOT NULL
@@ -465,7 +466,8 @@ void Database::saveOperation(
             received_amount_minor,
             received_currency_code,
             rate_numerator,
-            rate_denominator
+            rate_denominator,
+            savings_interest
         )
         VALUES (
             :id,
@@ -480,7 +482,8 @@ void Database::saveOperation(
             :received_amount_minor,
             :received_currency_code,
             :rate_numerator,
-            :rate_denominator
+            :rate_denominator,
+            :savings_interest
         )
         ON CONFLICT(id) DO UPDATE SET
             date = excluded.date,
@@ -494,7 +497,8 @@ void Database::saveOperation(
             received_amount_minor = excluded.received_amount_minor,
             received_currency_code = excluded.received_currency_code,
             rate_numerator = excluded.rate_numerator,
-            rate_denominator = excluded.rate_denominator
+            rate_denominator = excluded.rate_denominator,
+            savings_interest = excluded.savings_interest
     )"));
 
     if (!prepared) {
@@ -514,6 +518,7 @@ void Database::saveOperation(
         );
 
     query.bindValue(QStringLiteral(":description"), operation.description());
+    query.bindValue(QStringLiteral(":savings_interest"), operation.isSavingsInterest() ? 1 : 0);
 
     const QVariant nullText{
         QMetaType::fromType<QString>()
@@ -683,7 +688,7 @@ Database::loadAccounts() const
             QStringLiteral("type")
             );
 
-        if (type < 0 || type > 2) {
+        if (type < 0 || type > 3) {
             throw std::runtime_error(
                 "Unknown account type in database"
                 );
@@ -805,7 +810,8 @@ Database::loadOperations() const
             received_amount_minor,
             received_currency_code,
             rate_numerator,
-            rate_denominator
+            rate_denominator,
+            savings_interest
         FROM operations
         ORDER BY sequence
     )"));
@@ -844,6 +850,7 @@ Database::loadOperations() const
             );
 
         const auto description = query.value(QStringLiteral("description")).toString();
+        const bool automaticInterest = query.value(QStringLiteral("savings_interest")).toInt() != 0;
 
         switch (type) {
         case 0: {
@@ -859,7 +866,7 @@ Database::loadOperations() const
                     categoryId,
                     amount
                 },
-                description
+                description, automaticInterest
                 ));
 
             break;
@@ -878,7 +885,7 @@ Database::loadOperations() const
                     categoryId,
                     amount
                 },
-                description
+                description, automaticInterest
                 ));
 
             break;
@@ -921,7 +928,7 @@ Database::loadOperations() const
                     receivedAmount,
                     rate
                 },
-                description
+                description, automaticInterest
                 ));
 
             break;

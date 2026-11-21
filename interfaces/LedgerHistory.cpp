@@ -57,6 +57,7 @@ void LedgerInterface::setHistoryOperationType(int type)
 void LedgerInterface::filterHistory(const QString& accountId, const QString& categoryId)
 {
     historyFilter_ = {};
+    historyFilter_.assetClass = selectedAsset_;
     historyFilter_.accountId = QUuid{accountId};
     if (!accountDecimalPlaces_.contains(historyFilter_.accountId)) {
         historyFilter_.accountId = QUuid{};

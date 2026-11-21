@@ -84,7 +84,7 @@ Flickable {
             height: strip.height
             compact: strip.compact
             nameText: "Все счета"
-            balanceText: strip.ledger.totalBalanceText
+            balanceText: strip.ledger.selectedAssetBalanceText
             detailText: "Общий остаток"
             selected: strip.selectedAccountId.length === 0
             onClicked: strip.ledger.historyAccountId = ""
@@ -93,7 +93,7 @@ Flickable {
         Repeater {
             id: accountCards
 
-            model: strip.ledger.accountsModel
+            model: strip.ledger.visibleAccountsModel
 
             delegate: MobileAccountChip {
                 id: accountChip

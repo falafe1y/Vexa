@@ -8,6 +8,8 @@
 #include "CategoryService.h"
 #include "OperationService.h"
 #include "ArchiveService.h"
+#include "SavingsService.h"
+#include <optional>
 
 #include <QMetaObject>
 #include <QTimeZone>
@@ -35,8 +37,18 @@ struct LedgerService::State
                 )
         }
     {
-        ledger.setExchangeRates(database.loadExchangeRates(
-            QDateTime::currentDateTimeUtc().toTimeZone(QTimeZone("Europe/Moscow")).date()));
+        ledger.setExchangeRates(database.loadExchangeRates(SavingsService::today()));
+        const auto terms = database.loadSavingsTerms();
+        for (auto it = terms.cbegin(); it != terms.cend(); ++it) ledger.setSavingsTerms(it.key(), it.value());
+        for (const auto& account : ledger.accounts()) {
+            if (account.type() == core::model::AccountType::Savings && !terms.contains(account.id()))
+                throw std::runtime_error("В базе отсутствуют условия накопительного счёта");
+        }
+        database.beginTransaction();
+        try {
+            SavingsService(database, ledger).synchronize(SavingsService::today());
+            database.commitTransaction();
+        } catch (...) { database.rollbackTransaction(); throw; }
     }
 };
 
@@ -156,32 +168,19 @@ void LedgerService::activateExchangeRates(QDate today)
     }, Qt::QueuedConnection);
 }
 
-void LedgerService::requestTotalBalance(
-    const QString& currencyCode)
+void LedgerService::requestTotalBalance(const QString& currencyCode)
 {
-    executeRequest(
-        QStringLiteral("totalBalance"),
-        [this, currencyCode](const State& state) {
-            const auto currency =
-                core::model::Currency::fromCode(
-                    currencyCode.toStdString()
-                    );
-
-            for (const auto& account : state.ledger.accounts()) {
-                if (!account.isArchived()
-                    && !state.ledger.exchangeRates().canConvert(account.currency(), currency)) {
-                    emit totalBalanceUnavailable(currencyCode);
-                    return;
-                }
-            }
-            const auto total = state.ledger.totalBalance(currency);
-
-            emit totalBalanceReady(
-                total.minorUnits(),
-                currencyCode
-                );
-        }
-        );
+    executeRequest(QStringLiteral("totalBalance"), [this, currencyCode](const State& state) {
+        const auto currency = core::model::Currency::fromCode(currencyCode.toStdString());
+        const auto total = [&](int asset) -> std::optional<qint64> {
+            try { return state.ledger.totalBalance(currency, asset).minorUnits(); }
+            catch (const std::runtime_error&) { return std::nullopt; }
+        };
+        const auto all = total(-1), fiat = total(0), investment = total(1);
+        if (all) emit totalBalanceReady(*all, currencyCode);
+        else emit totalBalanceUnavailable(currencyCode);
+        emit assetBalancesReady(fiat.value_or(0), fiat.has_value(), investment.value_or(0), investment.has_value(), currencyCode);
+    });
 }
 
 void LedgerService::requestExpenseSummary(const QString& currencyCode)
@@ -194,6 +193,46 @@ void LedgerService::requestExpenseSummary(const QString& currencyCode)
             emit expenseSummaryReady(reader.expenseSummary(currency), currencyCode);
         }
         );
+}
+
+void LedgerService::createSavingsAccount(const QString& name, const QString& code, qint64 amount,
+                                         const core::model::SavingsTerms& terms)
+{
+    executeCommand(QStringLiteral("createAccount"), [=](State& state) {
+        return SavingsService(state.database, state.ledger).create(name, code, amount, terms);
+    });
+}
+
+void LedgerService::updateSavingsAccount(const QUuid& id, const QString& name, const QString& code,
+                                         qint64 amount, const core::model::SavingsTerms& terms)
+{
+    executeCommand(QStringLiteral("updateAccount"), [=](State& state) {
+        return SavingsService(state.database, state.ledger).update(id, name, code, amount, terms);
+    });
+}
+
+void LedgerService::synchronizeSavings(QDate today)
+{
+    QMetaObject::invokeMethod(worker_, [this, today] {
+        try {
+            if (!state_) throw std::logic_error("Database is not open");
+            auto backup = state_->ledger;
+            state_->database.beginTransaction();
+            bool changed = false;
+            try {
+                changed = SavingsService(state_->database, state_->ledger).synchronize(today);
+                state_->database.commitTransaction();
+            } catch (...) {
+                state_->database.rollbackTransaction();
+                state_->ledger.swap(backup);
+                throw;
+            }
+            if (changed) { state_->historyVersion = QUuid::createUuid(); emit savingsChanged(); }
+            emit savingsSynchronized(today);
+        } catch (const std::exception& error) {
+            emit requestFailed(QStringLiteral("savings"), QString::fromUtf8(error.what()));
+        }
+    }, Qt::QueuedConnection);
 }
 
 void LedgerService::createAccount(
@@ -522,7 +561,19 @@ void LedgerService::executeCommand(
                 const QUuid nextVersion =
                     QUuid::createUuid();
 
-                const QUuid id = action(*state_);
+                auto backup = state_->ledger;
+                state_->database.beginTransaction();
+                QUuid id;
+                try {
+                    SavingsService(state_->database, state_->ledger).synchronize(SavingsService::today());
+                    id = action(*state_);
+                    SavingsService(state_->database, state_->ledger).synchronize(SavingsService::today());
+                    state_->database.commitTransaction();
+                } catch (...) {
+                    state_->database.rollbackTransaction();
+                    state_->ledger.swap(backup);
+                    throw;
+                }
 
                 state_->historyVersion = nextVersion;
 

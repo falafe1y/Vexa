@@ -65,6 +65,9 @@ AccountList LedgerReadService::accounts() const
             ledger_.availableBalance(account.id()).minorUnits();
 
         data.includeDebtInTotal = account.includesDebtInTotal();
+        data.assetClass = account.assetClass();
+        const auto terms = ledger_.savingsTerms().constFind(account.id());
+        if (terms != ledger_.savingsTerms().cend()) data.savings = terms.value();
         result.push_back(data);
     }
 
@@ -144,6 +147,7 @@ OperationData LedgerReadService::makeOperationData(
     data.id = operation.id();
     data.date = operation.date();
     data.description = operation.description();
+    data.automaticInterest = operation.isSavingsInterest();
 
     const auto fillAccountAndAmount =
         [this, &data](const QUuid& accountId, Money amount) {
@@ -342,6 +346,8 @@ OperationPage LedgerReadService::operations(
         const auto& operation = ledger_.operationAt(static_cast<std::size_t>(i));
         const auto data = makeOperationData(operation);
         const bool transfer = data.type == OperationType::Transfer;
+        if (filter.assetClass >= 0 && ledger_.account(data.accountId).assetClass() != filter.assetClass
+            && (!transfer || ledger_.account(data.toAccountId).assetClass() != filter.assetClass)) continue;
         if (!filter.accountId.isNull()
             && data.accountId != filter.accountId && data.toAccountId != filter.accountId) continue;
         if (!filter.categoryId.isNull() && data.categoryId != filter.categoryId) continue;

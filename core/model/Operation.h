@@ -41,7 +41,9 @@ public:
 
     using Details = std::variant<Income, Expense, Transfer>;
 
-    Operation(QUuid id, QDate date, Details details, QString description = {});
+    Operation(QUuid id, QDate date, Details details, QString description = {}, bool savingsInterest = false);
+
+    [[nodiscard]] bool isSavingsInterest() const noexcept { return savingsInterest_; }
 
     [[nodiscard]] static Operation fromStoredData(QUuid id, QDate date, Details details);
 
@@ -92,6 +94,7 @@ private:
     QDate date_;
     Details details_;
     QString description_;
+    bool savingsInterest_ = false;
 };
 
 } // namespace core::model

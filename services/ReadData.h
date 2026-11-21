@@ -2,6 +2,7 @@
 
 #include "Account.h"
 #include "Category.h"
+#include "SavingsTerms.h"
 
 #include <QDate>
 #include <QMetaType>
@@ -31,6 +32,8 @@ struct AccountData
     qint64 debtMinor = 0;
     qint64 availableBalanceMinor = 0;
     bool includeDebtInTotal = true;
+    int assetClass = 0;
+    std::optional<core::model::SavingsTerms> savings;
 };
 
 struct CategoryData
@@ -77,6 +80,7 @@ struct OperationData
     int receivedDecimalPlaces = 0;
 
     QString description;
+    bool automaticInterest = false;
 
     // Оценка по текущему сохранённому курсу, отдельно от проведённых сумм.
     QString valuationCurrencyCode;
@@ -95,6 +99,7 @@ struct OperationFilter
     QUuid categoryId;
     QString searchText;
     int type = -1;
+    int assetClass = -1;
 };
 
 struct OperationDayData

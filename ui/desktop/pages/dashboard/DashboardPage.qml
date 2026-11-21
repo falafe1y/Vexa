@@ -192,6 +192,7 @@ Flickable {
 
             height: implicitHeight
 
+            ledger: page.ledger
             totalText: page.ledger.totalBalanceText
             accountsCaption: page.ledger.accountsCaption
 
@@ -213,7 +214,7 @@ Flickable {
                 Heading {
                     id: accountsHead
                     y: page.topInset; width: parent.width
-                    number: "01."; title: "СЧЕТА / ФИАТ"
+                    number: "01."; title: "СЧЕТА / " + page.ledger.selectedAssetName.toUpperCase()
                     action: "+ ДОБАВИТЬ СЧЕТ"
                     onActivated: page.createAccountRequested()
                 }
@@ -222,7 +223,7 @@ Flickable {
                     y: accountsHead.y + accountsHead.height + 8
                     width: parent.width; height: page.compact ? 152 : 168
                     clip: true; reuseItems: true
-                    model: page.ledger.accountsModel
+                    model: page.ledger.visibleAccountsModel
                     boundsBehavior: Flickable.StopAtBounds
                     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AlwaysOff }
                     delegate: Item {
@@ -426,7 +427,7 @@ Flickable {
                 primaryAmountText: model.primaryAmountText; secondaryAmountText: model.secondaryAmountText
                 descriptionText: model.descriptionText
                 valuationText: model.valuationText
-                busy: page.ledger.commandPending
+                busy: page.ledger.commandPending || model.automaticInterest
                 onRemoveRequested: (recordId, description) => page.removeOperationRequested(recordId, description)
                 onEditRequested: data => page.editOperationRequested(data)
             }

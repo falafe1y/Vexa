@@ -4,6 +4,7 @@
 #include "Category.h"
 #include "Operation.h"
 #include "ExchangeRates.h"
+#include "SavingsTerms.h"
 
 #include <QHash>
 #include <QUuid>
@@ -25,6 +26,10 @@ public:
     void setExchangeRates(ExchangeRates rates) { rates_ = std::move(rates); }
     [[nodiscard]] const ExchangeRates& exchangeRates() const noexcept { return rates_; }
 
+    void setSavingsTerms(const QUuid& id, SavingsTerms terms);
+    const QHash<QUuid, SavingsTerms>& savingsTerms() const noexcept { return savings_; }
+
+    void closeSavings(const QUuid& id, QDate date);
     void addAccount(const Account& account);
     void validateAccountUpdate(const Account& replacement) const;
     void applyAccountUpdate(const Account& replacement);
@@ -41,7 +46,7 @@ public:
     [[nodiscard]] Money balance(const QUuid& accountId) const;
     [[nodiscard]] Money availableBalance(const QUuid& accountId) const;
     [[nodiscard]] Money debt(const QUuid& accountId) const;
-    [[nodiscard]] Money totalBalance(Currency targetCurrency) const;
+    [[nodiscard]] Money totalBalance(Currency targetCurrency, int assetClass = -1) const;
 
     [[nodiscard]] qint64 accountCount() const noexcept
     {
@@ -94,6 +99,7 @@ private:
     QHash<QUuid, Category> categories_;
     std::vector<Operation> operations_;
     ExchangeRates rates_;
+    QHash<QUuid, SavingsTerms> savings_;
 };
 
 } // namespace core::model

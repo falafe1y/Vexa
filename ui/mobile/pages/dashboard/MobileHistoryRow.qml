@@ -25,6 +25,7 @@ Basic.ItemDelegate {
     required property string historyValuationText
     required property string historySecondaryValuationText
     required property string historySecondaryAmountText
+    required property bool automaticInterest
     property bool busy: false
 
     readonly property color amountColor: row.type === 0 ? MobileTheme.historyIncome
@@ -40,7 +41,7 @@ Basic.ItemDelegate {
     topPadding: 10
     bottomPadding: 10
     implicitHeight: Math.max(66, implicitContentHeight + topPadding + bottomPadding)
-    enabled: !busy
+    enabled: !busy && !automaticInterest
     Accessible.name: row.dateText + ", " + summary
         + (row.descriptionText.length ? ", " + row.descriptionText : "")
 

@@ -4,6 +4,7 @@
 #include "Category.h"
 #include "ReadData.h"
 #include "ExchangeRates.h"
+#include "SavingsTerms.h"
 
 #include <QDate>
 #include <QObject>
@@ -27,6 +28,11 @@ public:
 
     void open(const QString& filePath);
 
+    void createSavingsAccount(const QString& name, const QString& currencyCode, qint64 amountMinor,
+                              const core::model::SavingsTerms& terms);
+    void updateSavingsAccount(const QUuid& id, const QString& name, const QString& currencyCode,
+                              qint64 amountMinor, const core::model::SavingsTerms& terms);
+    void synchronizeSavings(QDate today);
     void storeExchangeRates(const core::model::ExchangeRates& rates, QDate today);
     void activateExchangeRates(QDate today);
     void requestTotalBalance(const QString& currencyCode);
@@ -94,6 +100,10 @@ public:
     void removeOperation(const QUuid& id);
 
 signals:
+    void savingsSynchronized(QDate today);
+    void savingsChanged();
+    void assetBalancesReady(qint64 fiat, bool fiatAvailable, qint64 investment,
+                           bool investmentAvailable, const QString& currencyCode);
     void exchangeRatesChanged();
     void exchangeRateCacheReady(QDate effectiveDate);
     void totalBalanceUnavailable(const QString& currencyCode);

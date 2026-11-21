@@ -92,6 +92,10 @@ QUuid OperationService::update(const QUuid& id, int type,
     const QUuid& accountId, const QUuid& secondaryId,
     qint64 amountMinor, QDate date, const QString& description)
 {
+    for (qint64 i = 0; i < ledger_.operationCount(); ++i)
+        if (ledger_.operationAt(static_cast<std::size_t>(i)).id() == id
+            && ledger_.operationAt(static_cast<std::size_t>(i)).isSavingsInterest())
+            throw std::invalid_argument("Проценты рассчитываются автоматически и не редактируются вручную");
     const auto& account = ledger_.account(accountId);
     const auto amount = core::model::Money::fromMinorUnits(amountMinor, account.currency());
     core::model::Operation updated = [&]() {
@@ -127,6 +131,10 @@ QUuid OperationService::update(const QUuid& id, int type,
 
 QUuid OperationService::remove(const QUuid& id)
 {
+    for (qint64 i = 0; i < ledger_.operationCount(); ++i)
+        if (ledger_.operationAt(static_cast<std::size_t>(i)).id() == id
+            && ledger_.operationAt(static_cast<std::size_t>(i)).isSavingsInterest())
+            throw std::invalid_argument("Автоматические проценты нельзя удалить вручную");
     auto candidate = ledger_;
 
     candidate.removeOperation(id);

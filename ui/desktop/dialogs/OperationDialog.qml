@@ -22,7 +22,7 @@ FormDialog {
         amountField.text = ""
         descriptionField.text = ""
         dateField.text = ledger.currentDateText()
-        accountBox.currentIndex = accountBox.count > 0 ? 0 : -1
+        accountBox.currentIndex = accountBox.indexOfValue(ledger.suggestedAccountId())
         receiverBox.currentIndex = receiverBox.count > 1 ? 1 : -1
         categoryBox.currentIndex = categoryBox.count > 0 ? 0 : -1
         open()
