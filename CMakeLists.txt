@@ -85,23 +85,17 @@ if(NOT ANDROID AND NOT IOS)
     qt_add_resources(Vexa "window_icon" PREFIX "/icons" FILES "${vexa_window_icon}")
 endif()
 
-option(VEXA_MOBILE_UI "Force the phone interface" OFF)
 option(VEXA_TABLET_UI "Force the tablet interface" OFF)
 
-if(ANDROID OR IOS OR VEXA_MOBILE_UI OR VEXA_TABLET_UI)
+# The old phone QML entry is disabled. ui/mobile supplies shared tablet widgets.
+if(ANDROID OR VEXA_TABLET_UI)
     set(vexa_ui_dir ui/mobile)
     set(vexa_ui_prefix Mobile)
     set(vexa_ui_theme MobileTheme)
-    set(vexa_ui_entry_type MobileMainView)
-    set(vexa_ui_entry_files ${vexa_ui_dir}/${vexa_ui_entry_type}.qml)
-    set(vexa_mobile_files
-        ui/mobile/common/MobileCategoryIcon.qml
-        ui/mobile/common/MobileDateField.qml
-        ui/mobile/pages/dashboard/MobileAccountChip.qml
-        ui/mobile/pages/dashboard/MobileAccountStrip.qml
-        ui/mobile/pages/dashboard/MobileHistorySection.qml
-        ui/mobile/pages/history/MobileHistoryPage.qml
-    )
+    set(vexa_ui_entry_type TabletMainView)
+    set(vexa_ui_entry_files ui/tablet/${vexa_ui_entry_type}.qml)
+    set(vexa_tablet_shared_files ui/mobile/common/MobileDateField.qml)
+
 else()
     set(vexa_ui_dir ui/desktop)
     set(vexa_ui_prefix "")
@@ -109,11 +103,20 @@ else()
     set(vexa_ui_entry_type Main)
     set(vexa_ui_entry_files ${vexa_ui_entry_type}.qml ${vexa_ui_dir}/MainView.qml)
     set(vexa_desktop_files ui/desktop/common/DateField.qml)
+    set(vexa_desktop_page_files
+        ${vexa_ui_dir}/pages/dashboard/${vexa_ui_prefix}AccountCard.qml
+        ${vexa_ui_dir}/pages/dashboard/${vexa_ui_prefix}AccountsSection.qml
+        ${vexa_ui_dir}/pages/dashboard/${vexa_ui_prefix}AssetSummary.qml
+        ${vexa_ui_dir}/pages/dashboard/${vexa_ui_prefix}HistoryRow.qml
+        ${vexa_ui_dir}/pages/analytics/${vexa_ui_prefix}AnalyticsPage.qml
+        ${vexa_ui_dir}/pages/categories/${vexa_ui_prefix}CategoriesPage.qml
+        ${vexa_ui_dir}/pages/dashboard/${vexa_ui_prefix}DashboardPage.qml
+        ${vexa_ui_dir}/pages/settings/${vexa_ui_prefix}SettingsPage.qml
+    )
 endif()
 
-if(VEXA_TABLET_UI OR ((ANDROID OR IOS) AND NOT VEXA_MOBILE_UI))
+if(ANDROID OR VEXA_TABLET_UI)
     set(vexa_tablet_files
-        ui/tablet/TabletMainView.qml
         ui/tablet/common/TabletPageHeader.qml
         ui/tablet/common/TabletSectionHeading.qml
         ui/tablet/common/TabletRowActions.qml
@@ -130,7 +133,7 @@ if(VEXA_TABLET_UI OR ((ANDROID OR IOS) AND NOT VEXA_MOBILE_UI))
     )
     if(VEXA_TABLET_UI)
         set(vexa_ui_entry_type TabletMainView)
-    else()
+    elseif(ANDROID)
         target_compile_definitions(Vexa PRIVATE VEXA_AUTO_TABLET_UI)
     endif()
 endif()
@@ -145,7 +148,8 @@ qt_add_qml_module(Vexa
     QML_FILES
         ${vexa_ui_entry_files}
         ${vexa_desktop_files}
-        ${vexa_mobile_files}
+        ${vexa_desktop_page_files}
+        ${vexa_tablet_shared_files}
         ${vexa_tablet_files}
         ui/common/ExpenseBreakdown.qml
         ui/common/SavingsFields.qml
@@ -163,23 +167,15 @@ qt_add_qml_module(Vexa
         ${vexa_ui_dir}/common/${vexa_ui_prefix}PopupMenu.qml
         ${vexa_ui_dir}/common/${vexa_ui_prefix}PopupMenuItem.qml
         ${vexa_ui_dir}/common/${vexa_ui_prefix}ContextActionMenu.qml
-        ${vexa_ui_dir}/pages/dashboard/${vexa_ui_prefix}AccountCard.qml
-        ${vexa_ui_dir}/pages/dashboard/${vexa_ui_prefix}AccountsSection.qml
-        ${vexa_ui_dir}/pages/dashboard/${vexa_ui_prefix}AssetSummary.qml
         ${vexa_ui_dir}/dialogs/${vexa_ui_prefix}AccountDialog.qml
         ${vexa_ui_dir}/dialogs/${vexa_ui_prefix}CategoryDialog.qml
         ${vexa_ui_dir}/dialogs/${vexa_ui_prefix}OperationDialog.qml
         ${vexa_ui_dir}/dialogs/${vexa_ui_prefix}RemovalDialog.qml
-        ${vexa_ui_dir}/pages/dashboard/${vexa_ui_prefix}HistoryRow.qml
         ${vexa_ui_dir}/navigation/${vexa_ui_prefix}Sidebar.qml
-        ${vexa_ui_dir}/pages/analytics/${vexa_ui_prefix}AnalyticsPage.qml
-        ${vexa_ui_dir}/pages/categories/${vexa_ui_prefix}CategoriesPage.qml
-        ${vexa_ui_dir}/pages/dashboard/${vexa_ui_prefix}DashboardPage.qml
-        ${vexa_ui_dir}/pages/settings/${vexa_ui_prefix}SettingsPage.qml
 )
 
 if(ANDROID)
-    include(ui/mobile/android/AndroidUi.cmake)
+    include(ui/android/AndroidUi.cmake)
 endif()
 
 # Exactly the editorial font files used by Vexa-original. Qt ships them with the app.

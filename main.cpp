@@ -12,7 +12,7 @@
 #include <QFontDatabase>
 #include <QIcon>
 #ifdef Q_OS_ANDROID
-#include "ui/mobile/android/AndroidUi.h"
+#include "ui/android/AndroidUi.h"
 #endif
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
