@@ -178,6 +178,10 @@ qt_add_qml_module(Vexa
         ${vexa_ui_dir}/pages/settings/${vexa_ui_prefix}SettingsPage.qml
 )
 
+if(ANDROID)
+    include(ui/mobile/android/AndroidUi.cmake)
+endif()
+
 # Exactly the editorial font files used by Vexa-original. Qt ships them with the app.
 qt_add_resources(Vexa "editorial_fonts"
     PREFIX "/fonts/editorial"
