@@ -103,6 +103,15 @@ final class NativeOperationDialog {
     amount =
         NativeTheme.edit(
             c, "Сумма", edit == null ? "" : edit.optString("amountInput"), "0", true, 0);
+    // Явно задаём цифровую клавиатуру, сохраняя обработчик точки и запятой.
+    amount.setRawInputType(android.text.InputType.TYPE_CLASS_NUMBER
+        | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+    if (android.os.Build.VERSION.SDK_INT >= 26) {
+      amount.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+      amount.setAutofillHints((String[]) null);
+      amount.setImeOptions(amount.getImeOptions()
+          | android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+    }
     amount.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 40);
     amount.setTypeface(NativeTheme.font(c, "PTSerif", false));
     amount.setGravity(Gravity.CENTER);
@@ -161,6 +170,7 @@ final class NativeOperationDialog {
     sheet.refresh = this::refresh;
     refresh();
     sheet.show();
+    if (edit == null) sheet.focus(amount);
   }
 
   void swapAccounts() {
