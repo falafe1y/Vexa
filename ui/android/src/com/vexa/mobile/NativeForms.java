@@ -1,8 +1,6 @@
 package com.vexa.mobile;
 
 import android.content.Context;
-import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -99,7 +97,7 @@ final class NativeForms {
       hideKeyboard();
       if (popup != null) popup.dismiss();
       overlay = new FrameLayout(c);
-      overlay.setBackgroundColor(0x9e031528);
+      overlay.setBackgroundColor(0x42031528);
       overlay.setClickable(true);
       overlay.setOnClickListener(
           v -> {
@@ -107,12 +105,13 @@ final class NativeForms {
           });
       panel = new Panel(c);
       panel.setAlpha(0);
-      panel.setBackground(NativeTheme.box(NativeTheme.PAPER, NativeTheme.INK, c));
+      panel.setBackground(NativeTheme.sheet(c));
+      NativeTheme.shadow(panel, 12);
       panel.setPadding(
-          NativeTheme.dp(c, 16),
-          NativeTheme.dp(c, showTitle ? 13 : 18),
-          NativeTheme.dp(c, 16),
-          NativeTheme.dp(c, 15));
+          NativeTheme.dp(c, NativeTheme.PAGE_INSET),
+          NativeTheme.dp(c, 11),
+          NativeTheme.dp(c, NativeTheme.PAGE_INSET),
+          NativeTheme.dp(c, 23));
       panel.setOnClickListener(v -> {});
       FrameLayout.LayoutParams position =
           new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
@@ -120,20 +119,21 @@ final class NativeForms {
       header = NativeTheme.column(c);
       body = NativeTheme.column(c);
       footer = NativeTheme.column(c);
+      View handle = new View(c);
+      handle.setBackground(NativeTheme.rounded(c, 0x4059616a, 0, 100));
+      LinearLayout.LayoutParams handlePosition = NativeTheme.lp(NativeTheme.dp(c, 34), NativeTheme.dp(c, 4));
+      handlePosition.gravity = Gravity.CENTER_HORIZONTAL;
+      handlePosition.bottomMargin = NativeTheme.dp(c, 13);
+      header.addView(handle, handlePosition);
       if (showTitle) {
         LinearLayout row = NativeTheme.row(c);
         row.setMinimumHeight(NativeTheme.dp(c, 54));
         NativeTheme.add(header, row, -2);
-        TextView label = NativeTheme.text(c, title, 28, "PTSerif", NativeTheme.INK);
-        NativeTheme.bold(label, "PTSerif");
+        TextView label = NativeTheme.text(c, title, 27, "PTSerif", NativeTheme.INK);
         row.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
-        close = NativeTheme.button(c, "×", this::close);
-        close.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 23);
-        close.setContentDescription("Закрыть");
-        close.setBackground(
-            NativeTheme.background(c, NativeTheme.SIDEBAR, NativeTheme.SOFT, NativeTheme.LINE));
+        close = NativeTheme.iconButton(c, "M6 6l12 12 M18 6L6 18", "Закрыть", this::close);
+        NativeTheme.shadow(close, 0);
         row.addView(close, NativeTheme.lp(NativeTheme.dp(c, 44), NativeTheme.dp(c, 44)));
-        NativeTheme.line(header, NativeTheme.INK);
         NativeTheme.gap(header, 10);
       }
       ScrollView scroll = new ScrollView(c);
@@ -147,6 +147,7 @@ final class NativeForms {
       panel.addView(header, NativeTheme.lp(-1, -2));
       panel.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
       panel.addView(footer, NativeTheme.lp(-1, -2));
+      if (stack.isEmpty()) NativeTheme.blurBackground(app.screens.shell, true);
       if (!stack.isEmpty())
         stack
             .get(stack.size() - 1)
@@ -197,9 +198,10 @@ final class NativeForms {
       hideKeyboard();
       app.root.removeView(overlay);
       stack.remove(this);
-      if (stack.isEmpty())
+      if (stack.isEmpty()) {
+        NativeTheme.blurBackground(app.screens.shell, false);
         app.screens.shell.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
-      else
+      } else
         stack
             .get(stack.size() - 1)
             .overlay
@@ -209,7 +211,7 @@ final class NativeForms {
     void actions(String caption, int color, boolean danger, Runnable action) {
       NativeTheme.gap(footer, 8);
       LinearLayout row = NativeTheme.row(c);
-      NativeTheme.add(footer, row, 48);
+      NativeTheme.add(footer, row, 50);
       if (danger) {
         TextView cancel = NativeTheme.button(c, "Отмена", this::close);
         NativeTheme.outlined(cancel, false, NativeTheme.INK);
@@ -229,15 +231,9 @@ final class NativeForms {
                 }
               });
       NativeTheme.filled(submit, color);
-      if (!danger) {
-        submit.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
-        submit.setPadding(NativeTheme.dp(c, 12), 0, NativeTheme.dp(c, 12), 0);
-        submit.setCompoundDrawables(
-            null,
-            null,
-            NativeTheme.iconDrawable(c, "M4 12l5 5L20 5", NativeTheme.SIDEBAR, 22),
-            null);
-      }
+      submit.setGravity(Gravity.CENTER);
+      submit.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 15);
+      submit.setPadding(NativeTheme.dp(c, 18), 0, NativeTheme.dp(c, 18), 0);
       row.addView(submit, new LinearLayout.LayoutParams(0, -1, 1));
     }
 
@@ -383,14 +379,21 @@ final class NativeForms {
 
   void menu(View anchor, String[] labels, IntConsumer selected, boolean record) {
     JSONArray rows = new JSONArray();
+    String history = "M3 10a9 9 0 1 1 2 8 M3 4v6h6 M12 7v5l3 2";
+    String[] paths = record
+        ? new String[] {history, "M4 16L16 4l4 4L8 20l-5 1z M13 7l4 4",
+            "M4 6h16 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7"}
+        : new String[] {"M12 3v9h9 M9 3.5A9 9 0 1 0 20.5 15", history,
+            "M4 6h8 M16 6h4 M4 12h3 M11 12h9 M4 18h8 M16 18h4 M12 3v6 M7 9v6 M16 15v6"};
     for (int i = 0; i < labels.length; i++)
-      rows.put(NativeApp.data("id", String.valueOf(i), "name", labels[i]));
+      rows.put(NativeApp.data("id", String.valueOf(i), "name", labels[i],
+          "iconPath", i < paths.length ? paths[i] : "", "danger", record && i == 2));
     choices(
         anchor,
         rows,
         "",
         data -> selected.accept(Integer.parseInt(data.optString("id"))),
-        record ? 200 : 280);
+        record ? 220 : 260);
   }
 
   void choices(
@@ -402,8 +405,10 @@ final class NativeForms {
     hideKeyboard();
     if (popup != null) popup.dismiss();
     NativeList list = new NativeList(c, false);
-    list.setBackground(NativeTheme.box(NativeTheme.SIDEBAR, NativeTheme.LINE, c));
-    list.setPadding(1, 1, 1, 1);
+    list.setBackground(NativeTheme.rounded(c, NativeTheme.SIDEBAR, 0x99ffffff, 23));
+    list.setClipToOutline(true);
+    int inset = NativeTheme.dp(c, 8);
+    list.setPadding(inset, inset, inset, inset);
     List<NativeList.Row> rows = new ArrayList<>();
     int selectedIndex = 0;
     for (int i = 0; i < source.length(); i++) {
@@ -424,14 +429,14 @@ final class NativeForms {
             list,
             width,
             Math.min(
-                NativeTheme.dp(c, 48 * Math.max(1, rows.size()) + 2),
+                NativeTheme.dp(c, 52 * Math.max(1, rows.size()) + 16),
                 Math.max(NativeTheme.dp(c, 48), (int) (available * .45))),
             true);
     PopupWindow own = popup;
-    own.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+    own.setBackgroundDrawable(NativeTheme.rounded(c, NativeTheme.SIDEBAR, 0, 23));
     own.setOutsideTouchable(true);
     own.setInputMethodMode(PopupWindow.INPUT_METHOD_NOT_NEEDED);
-    own.setElevation(0);
+    own.setElevation(NativeTheme.dp(c, 12));
     list.action =
         (data, v) -> {
           own.dismiss();
@@ -474,6 +479,7 @@ final class NativeForms {
       wrapper = NativeTheme.column(c);
       caption = label(wrapper, label);
       field = NativeTheme.button(c, "", () -> open());
+      field.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16);
       field.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
       field.setPadding(0, 0, NativeTheme.dp(c, 4), 0);
       NativeTheme.single(field);
@@ -526,7 +532,7 @@ final class NativeForms {
   }
 
   TextView label(LinearLayout parent, String caption) {
-    TextView t = NativeTheme.text(c, caption, 13, "Arimo", NativeTheme.MUTED);
+    TextView t = NativeTheme.text(c, caption, 14, "Arimo", NativeTheme.MUTED);
     NativeTheme.add(parent, t, -2);
     NativeTheme.gap(parent, 4);
     return t;
@@ -580,6 +586,7 @@ final class NativeForms {
 
   TextView dateField(LinearLayout parent, String title, String value, String today) {
     TextView field = NativeTheme.button(c, value, () -> {});
+    field.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16);
     field.setTag(value);
     field.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
     field.setPadding(0, 0, 0, 0);

@@ -41,7 +41,7 @@ public final class NativeApp {
         .setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
     WindowCompat.setDecorFitsSystemWindows(activity.getWindow(), false);
     root = new FrameLayout(activity);
-    root.setBackgroundColor(NativeTheme.PAPER);
+    root.setBackground(NativeTheme.paper());
     root.setFocusableInTouchMode(true);
     screens = new NativeScreens(this);
     root.addView(screens.shell, new FrameLayout.LayoutParams(-1, -1));

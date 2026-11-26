@@ -165,6 +165,7 @@ final class NativeList extends RecyclerView {
     final TextView[] t = new TextView[7];
     View icon;
     Row row;
+    int chipType = Integer.MIN_VALUE;
 
     Cell(Context c, int kind) {
       super(new RowBox(c, kind));
@@ -172,12 +173,15 @@ final class NativeList extends RecyclerView {
       box = (LinearLayout) itemView;
       boolean chip = kind == CHIP;
       if (!chip) box.setGravity(Gravity.CENTER_VERTICAL);
-      box.setLayoutParams(new RecyclerView.LayoutParams(chip ? NativeTheme.dp(c, 150) : -1, -2));
+      RecyclerView.LayoutParams cellParams =
+          new RecyclerView.LayoutParams(chip ? NativeTheme.dp(c, 163) : -1, -2);
+      if (chip) cellParams.rightMargin = NativeTheme.dp(c, 11);
+      box.setLayoutParams(cellParams);
       box.setPadding(
           0,
-          NativeTheme.dp(c, kind == DAY ? 15 : kind == CHOICE ? 0 : 10),
+          NativeTheme.dp(c, kind == DAY ? 18 : kind == CHOICE ? 0 : kind == ACCOUNT ? 22 : 15),
           0,
-          NativeTheme.dp(c, kind == DAY ? 8 : kind == CHOICE ? 0 : 10));
+          NativeTheme.dp(c, kind == DAY ? 5 : kind == CHOICE ? 0 : kind == ACCOUNT ? 22 : 15));
       if (kind == HISTORY) {
         LinearLayout h = NativeTheme.row(c);
         NativeTheme.add(box, h, -2);
@@ -187,7 +191,7 @@ final class NativeList extends RecyclerView {
         LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(0, -2, 1);
         ml.leftMargin = NativeTheme.dp(c, 11);
         h.addView(main, ml);
-        t[0] = text(c, 16, "Arimo", NativeTheme.INK);
+        t[0] = text(c, 15, "Arimo", NativeTheme.INK);
         NativeTheme.single(t[0]);
         NativeTheme.add(main, t[0], -2);
         t[1] = text(c, 12, "Arimo", NativeTheme.MUTED);
@@ -197,12 +201,12 @@ final class NativeList extends RecyclerView {
         LinearLayout amounts = NativeTheme.column(c);
         h.addView(amounts, new LinearLayout.LayoutParams(0, -2, .9f));
         for (int i = 2; i < 6; i++) {
-          t[i] = text(c, i == 2 ? 14 : i == 4 ? 12 : 11, "Cousine", NativeTheme.INK);
+          t[i] = text(c, i == 2 ? 13 : i == 4 ? 12 : 11, "Cousine", NativeTheme.INK);
           t[i].setGravity(Gravity.RIGHT);
           androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
               t[i],
               10,
-              i == 2 ? 14 : i == 4 ? 12 : 11,
+              i == 2 ? 13 : i == 4 ? 12 : 11,
               1,
               android.util.TypedValue.COMPLEX_UNIT_DIP);
           NativeTheme.single(t[i]);
@@ -210,11 +214,11 @@ final class NativeList extends RecyclerView {
           if (i > 2) amountParams.topMargin = NativeTheme.dp(c, 5);
           amounts.addView(t[i], amountParams);
         }
-        box.setMinimumHeight(NativeTheme.dp(c, 66));
+        box.setMinimumHeight(NativeTheme.dp(c, 70));
       } else if (kind == DAY) {
         LinearLayout h = NativeTheme.row(c);
-        NativeTheme.add(box, h, 28);
-        t[0] = text(c, 21, "PTSerif", NativeTheme.INK);
+        NativeTheme.add(box, h, 38);
+        t[0] = text(c, 30, "PTSerif", NativeTheme.INK);
         h.addView(t[0], NativeTheme.lp(-2, -1));
         t[1] = text(c, 12, "Arimo", NativeTheme.MUTED);
         LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(0, -1, 1);
@@ -232,18 +236,18 @@ final class NativeList extends RecyclerView {
         LinearLayout left = NativeTheme.column(c), right = NativeTheme.column(c);
         h.addView(left, new LinearLayout.LayoutParams(0, -2, 1.25f));
         h.addView(right, new LinearLayout.LayoutParams(0, -2, 1));
-        t[0] = text(c, 16, "Arimo", NativeTheme.INK);
+        t[0] = text(c, 17, "Arimo", NativeTheme.INK);
         NativeTheme.bold(t[0], "Arimo");
         NativeTheme.single(t[0]);
         NativeTheme.add(left, t[0], -2);
-        t[1] = text(c, 12, "Arimo", NativeTheme.MUTED);
+        t[1] = text(c, 13, "Arimo", NativeTheme.MUTED);
         NativeTheme.add(left, t[1], -2);
-        t[2] = text(c, 23, "PTSerif", NativeTheme.INK);
+        t[2] = text(c, 25, "PTSerif", NativeTheme.INK);
         NativeTheme.single(t[2]);
         t[2].setGravity(Gravity.RIGHT);
         NativeTheme.add(right, t[2], -2);
         androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
-            t[2], 13, 23, 1, android.util.TypedValue.COMPLEX_UNIT_DIP);
+            t[2], 13, 25, 1, android.util.TypedValue.COMPLEX_UNIT_DIP);
         t[3] = text(c, 11, "Cousine", NativeTheme.MUTED);
         t[3].setGravity(Gravity.RIGHT);
         NativeTheme.add(right, t[3], -2);
@@ -252,37 +256,44 @@ final class NativeList extends RecyclerView {
         t[5] = text(c, 12, "Arimo", NativeTheme.EXPENSE);
         NativeTheme.add(box, t[5], -2);
 
+        TextView more = text(c, 16, "Arimo", NativeTheme.MUTED);
+        more.setText("⋯");
+        more.setGravity(Gravity.TOP | Gravity.RIGHT);
+        more.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        h.addView(more, NativeTheme.lp(NativeTheme.dp(c, 22), NativeTheme.dp(c, 28)));
       } else if (kind == CATEGORY) {
         LinearLayout h = NativeTheme.row(c);
         NativeTheme.add(box, h, -2);
         icon = categoryIcon(c, "");
         h.addView(icon, NativeTheme.lp(NativeTheme.dp(c, 31), NativeTheme.dp(c, 34)));
-        t[0] = text(c, 16, "Arimo", NativeTheme.INK);
+        t[0] = text(c, 14, "Arimo", NativeTheme.INK);
+        NativeTheme.single(t[0]);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-        lp.leftMargin = NativeTheme.dp(c, 10);
+        lp.leftMargin = NativeTheme.dp(c, 9);
         h.addView(t[0], lp);
 
-        box.setMinimumHeight(NativeTheme.dp(c, 69));
+        box.setMinimumHeight(NativeTheme.dp(c, 70));
       } else if (kind == CHIP) {
-        NativeTheme.line(box, NativeTheme.LINE);
         t[0] = text(c, compact ? 13 : 14, "Arimo", NativeTheme.INK);
         NativeTheme.single(t[0]);
-        t[1] = text(c, compact ? 19 : 21, "PTSerif", NativeTheme.INK);
+        t[1] = text(c, compact ? 22 : 24, "PTSerif", NativeTheme.INK);
         NativeTheme.single(t[1]);
         t[2] = text(c, compact ? 11 : 12, "Arimo", NativeTheme.MUTED);
         NativeTheme.single(t[2]);
-        NativeTheme.gap(box, compact ? 7 : 10);
-        for (int i = 0; i < 3; i++) {
-          NativeTheme.add(box, t[i], -2);
-          if (i < 2) NativeTheme.gap(box, compact ? 2 : 4);
-        }
-        box.setPadding(0, 0, NativeTheme.dp(c, 20), 0);
-        box.setMinimumHeight(NativeTheme.dp(c, compact ? 73 : 86));
+        NativeTheme.add(box, t[0], -2);
+        NativeTheme.gap(box, compact ? 10 : 12);
+        NativeTheme.add(box, t[1], -2);
+        NativeTheme.gap(box, 5);
+        NativeTheme.add(box, t[2], -2);
+        int horizontal = NativeTheme.dp(c, 15), vertical = NativeTheme.dp(c, compact ? 12 : 15);
+        box.setPadding(horizontal, vertical, horizontal, vertical);
+        box.setMinimumHeight(NativeTheme.dp(c, compact ? 101 : 119));
+        NativeTheme.shadow(box, 3);
       } else if (kind == CHOICE) {
         t[0] = text(c, 16, "Arimo", NativeTheme.INK);
         NativeTheme.single(t[0]);
         t[0].setPadding(NativeTheme.dp(c, 14), 0, NativeTheme.dp(c, 14), 0);
-        NativeTheme.add(box, t[0], 48);
+        NativeTheme.add(box, t[0], 52);
       } else if (kind == LEGEND) {
         LinearLayout h = NativeTheme.row(c);
         NativeTheme.add(box, h, -2);
@@ -292,11 +303,11 @@ final class NativeList extends RecyclerView {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
         lp.leftMargin = NativeTheme.dp(c, 8);
         h.addView(t[0], lp);
-        t[1] = text(c, 14, "Cousine", NativeTheme.INK);
+        t[1] = text(c, 12, "Cousine", NativeTheme.INK);
         h.addView(t[1], NativeTheme.lp(-2, -2));
         t[2] = text(c, 12, "Cousine", NativeTheme.MUTED);
         t[2].setGravity(Gravity.RIGHT);
-        h.addView(t[2], NativeTheme.lp(NativeTheme.dp(c, 64), -2));
+        h.addView(t[2], NativeTheme.lp(NativeTheme.dp(c, 48), -2));
         box.setPadding(0, NativeTheme.dp(c, 9), 0, NativeTheme.dp(c, 10));
       } else {
         t[0] = text(c, 14, "Arimo", NativeTheme.MUTED);
@@ -374,6 +385,18 @@ final class NativeList extends RecyclerView {
         ((TextView) icon).setText(d.optString("initial"));
       } else if (kind == CHIP) {
         set(0, d.optString("name"));
+        int type = d.optInt("type");
+        if (chipType != type) {
+          chipType = type;
+          String path = type == 3
+              ? "M4 10l8-6 8 6 M3 20h18 M6 11v6 M12 11v6 M18 11v6"
+              : type == 0
+                  ? "M3 6h18v13H3z M14 12a2 2 0 1 1-4 0a2 2 0 1 1 4 0"
+                  : "M3 6h18v13H3z M3 10h18 M6 15h5";
+          t[0].setCompoundDrawables(null, null,
+              NativeTheme.iconDrawable(box.getContext(), path, NativeTheme.MUTED, 17), null);
+          t[0].setCompoundDrawablePadding(NativeTheme.dp(box.getContext(), 4));
+        }
         set(1, NativeApp.amountText(d.optString("primaryText")));
         set(
             2,
@@ -383,32 +406,36 @@ final class NativeList extends RecyclerView {
         t[2].setTextColor(d.optBoolean("isCreditCard") ? NativeTheme.EXPENSE : NativeTheme.MUTED);
         float balance = t[1].getPaint().measureText(t[1].getText().toString());
         float detail = t[2].getPaint().measureText(t[2].getText().toString());
-        box.getLayoutParams().width =
-            Math.max(
-                    NativeTheme.dp(box.getContext(), 130),
-                    Math.min(
-                        NativeTheme.dp(box.getContext(), 220),
-                        Math.round(Math.max(balance, detail))))
-                + NativeTheme.dp(box.getContext(), 20);
-        View line = box.getChildAt(0);
-        line.setBackgroundColor(value.selected ? NativeTheme.ACCENT : NativeTheme.LINE);
-        line.getLayoutParams().height = NativeTheme.dp(box.getContext(), value.selected ? 2 : 1);
+        box.getLayoutParams().width = Math.max(
+            NativeTheme.dp(box.getContext(), 163), Math.min(
+                NativeTheme.dp(box.getContext(), 220),
+                Math.round(Math.max(balance, detail)) + NativeTheme.dp(box.getContext(), 30)));
       } else if (kind == CHOICE) {
         set(0, d.optString("name"));
+        int choiceColor = d.optBoolean("danger") ? NativeTheme.ACCENT : NativeTheme.INK;
+        t[0].setTextColor(choiceColor);
+        String path = d.optString("iconPath");
+        t[0].setCompoundDrawablePadding(NativeTheme.dp(box.getContext(), 12));
+        t[0].setCompoundDrawables(path.isEmpty() ? null
+            : NativeTheme.iconDrawable(box.getContext(), path, choiceColor, 20), null, null, null);
         t[0].setTypeface(NativeTheme.font(box.getContext(), "Arimo", value.selected));
       } else if (kind == LEGEND) {
         set(0, d.optString("name"));
         set(1, NativeApp.amountText(d.optString("amountText")));
         set(2, d.optString("shareText"));
-        icon.setBackgroundColor(d.optInt("color", NativeTheme.MUTED));
+        icon.setBackground(NativeTheme.rounded(
+            box.getContext(), d.optInt("color", NativeTheme.MUTED), 0, 3));
       } else set(0, d.optString("text"));
       box.setSelected(value.selected);
-      box.setBackground(
-          NativeTheme.background(
-              box.getContext(),
-              kind == CHOICE && value.selected ? NativeTheme.SOFT : 0,
-              NativeTheme.SIDEBAR,
-              0));
+      if (kind == CHIP) {
+        box.setBackground(NativeTheme.roundedBackground(box.getContext(),
+            value.selected ? NativeTheme.SIDEBAR : 0x80f9f6ea, NativeTheme.SOFT,
+            value.selected ? 0x66b84932 : 0x55bbb5a8, 17));
+      } else {
+        box.setBackground(NativeTheme.roundedBackground(box.getContext(),
+            kind == CHOICE && value.selected ? NativeTheme.SOFT : 0,
+            NativeTheme.SIDEBAR, 0, kind == CHOICE ? 16 : 0));
+      }
       enabled(interactive);
     }
 
@@ -443,8 +470,8 @@ final class NativeList extends RecyclerView {
     @Override
     protected void dispatchDraw(android.graphics.Canvas canvas) {
       super.dispatchDraw(canvas);
-      if (kind == ACCOUNT || kind == CATEGORY || kind == LEGEND) {
-        paint.setColor(NativeTheme.LINE);
+      if (kind == ACCOUNT || kind == CATEGORY || kind == LEGEND || kind == HISTORY || kind == DAY) {
+        paint.setColor(kind == DAY ? NativeTheme.LINE : 0x77bbb5a8);
         canvas.drawRect(
             0, getHeight() - NativeTheme.dp(getContext(), 1), getWidth(), getHeight(), paint);
       }
@@ -452,9 +479,9 @@ final class NativeList extends RecyclerView {
   }
 
   private static TextView categoryIcon(Context c, String value) {
-    TextView t = NativeTheme.text(c, value, 21, "PTSerif", NativeTheme.INK);
+    TextView t = NativeTheme.text(c, value, 19, "PTSerif", NativeTheme.INK);
     t.setGravity(Gravity.CENTER);
-    t.setBackground(NativeTheme.box(0, NativeTheme.LINE, c));
+    t.setBackground(NativeTheme.rounded(c, 0x66f9f6ea, 0x66bbb5a8, 11));
     t.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     return t;
   }

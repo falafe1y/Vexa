@@ -3,6 +3,8 @@ package com.vexa.mobile;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
@@ -11,6 +13,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.HashMap;
@@ -31,6 +34,7 @@ final class NativeTheme {
   static final int[] SECTORS = {
     0xffd67b50, 0xffe3895a, 0xffeb9766, 0xfff0a675, 0xfff5b487, 0xfff8c29b, 0xfffbd0ae
   };
+  static final int PAGE_INSET = 24, NAVIGATION_SPACE = 112;
   private static final Map<String, Typeface> FONTS = new HashMap<>();
   private static final Map<TextView, String> STYLES = new java.util.WeakHashMap<>();
 
@@ -77,10 +81,60 @@ final class NativeTheme {
   }
 
   static StateListDrawable background(Context c, int normal, int pressed, int border) {
-    StateListDrawable d = new StateListDrawable();
-    d.addState(new int[] {android.R.attr.state_pressed}, box(pressed, border, c));
-    d.addState(new int[] {}, box(normal, border, c));
+    return roundedBackground(c, normal, pressed, border, 12);
+  }
+
+  static GradientDrawable rounded(Context c, int fill, int border, float radius) {
+    GradientDrawable d = box(fill, border, c);
+    d.setCornerRadius(dp(c, radius));
     return d;
+  }
+
+  static StateListDrawable roundedBackground(
+      Context c, int normal, int pressed, int border, float radius) {
+    StateListDrawable d = new StateListDrawable();
+    d.addState(new int[] {android.R.attr.state_pressed}, rounded(c, pressed, border, radius));
+    d.addState(new int[] {}, rounded(c, normal, border, radius));
+    return d;
+  }
+
+  static void shadow(View view, float height) {
+    view.setElevation(dp(view.getContext(), height));
+    if (android.os.Build.VERSION.SDK_INT >= 28) {
+      view.setOutlineAmbientShadowColor(0x24031528);
+      view.setOutlineSpotShadowColor(0x30031528);
+    }
+  }
+
+  static void round(TextView button, boolean raised) {
+    Context c = button.getContext();
+    button.setBackground(roundedBackground(c, SIDEBAR, SOFT, 0, 100));
+    button.setPadding(dp(c, 12), 0, dp(c, 12), 0);
+    shadow(button, raised ? 3 : 0);
+  }
+
+  static TextView iconButton(Context c, String path, String label, Runnable action) {
+    TextView button = button(c, "", action);
+    button.setCompoundDrawables(iconDrawable(c, path, INK, 20), null, null, null);
+    button.setContentDescription(label);
+    round(button, true);
+    return button;
+  }
+
+  static GradientDrawable paper() {
+    return new GradientDrawable(
+        GradientDrawable.Orientation.TL_BR, new int[] {SIDEBAR, PAPER, PAPER});
+  }
+
+  static GradientDrawable sheet(Context c) {
+    GradientDrawable d = rounded(c, PAPER, 0x99ffffff, 0);
+    float r = dp(c, 28);
+    d.setCornerRadii(new float[] {r, r, r, r, 0, 0, 0, 0});
+    return d;
+  }
+
+  static void blurBackground(View view, boolean blurred) {
+    if (android.os.Build.VERSION.SDK_INT >= 31) Api31.blur(view, blurred);
   }
 
   static TextView button(Context c, String value, Runnable action) {
@@ -134,8 +188,9 @@ final class NativeTheme {
     if (("fill" + color).equals(STYLES.get(t))) return;
     STYLES.put(t, "fill" + color);
     t.setTextColor(SIDEBAR);
-    bold(t, "Arimo");
-    t.setBackground(background(t.getContext(), color, INK, color));
+    t.setTypeface(font(t.getContext(), "Arimo", false));
+    t.setBackground(roundedBackground(t.getContext(), color, INK, 0, 25));
+    shadow(t, 3);
   }
 
   static void outlined(TextView t, boolean selected, int color) {
@@ -143,8 +198,27 @@ final class NativeTheme {
     if (style.equals(STYLES.get(t))) return;
     STYLES.put(t, style);
     t.setSelected(selected);
-    t.setTextColor(selected ? SIDEBAR : INK);
-    t.setBackground(background(t.getContext(), selected ? color : 0, SOFT, color));
+    t.setTextColor(color);
+    t.setBackground(roundedBackground(t.getContext(), selected ? SOFT : SIDEBAR, SOFT, LINE, 24));
+  }
+
+  static void segment(TextView t, boolean selected) {
+    String style = "segment" + selected;
+    if (style.equals(STYLES.get(t))) return;
+    STYLES.put(t, style);
+    t.setSelected(selected);
+    t.setTextColor(selected ? INK : MUTED);
+    t.setBackground(roundedBackground(t.getContext(), selected ? SIDEBAR : 0, SOFT, 0, 20));
+    shadow(t, selected ? 2 : 0);
+  }
+
+  static void filter(TextView t, boolean selected) {
+    String style = "filter" + selected;
+    if (style.equals(STYLES.get(t))) return;
+    STYLES.put(t, style);
+    t.setSelected(selected);
+    t.setTextColor(selected ? INK : MUTED);
+    t.setBackground(roundedBackground(t.getContext(), selected ? SOFT : 0, SOFT, 0, 20));
   }
 
   static LinearLayout column(Context c) {
@@ -231,7 +305,7 @@ final class NativeTheme {
     box.addView(line, new android.widget.FrameLayout.LayoutParams(-1, dp(c, 1), Gravity.BOTTOM));
     field.setOnFocusChangeListener(
         (view, focused) -> {
-          line.setBackgroundColor(focused ? ACCENT : INK);
+      line.setBackgroundColor(focused ? ACCENT : 0xb3031528);
           line.getLayoutParams().height = dp(c, focused ? 2 : 1);
           line.requestLayout();
         });
@@ -253,6 +327,108 @@ final class NativeTheme {
     d.setIntrinsicHeight(dp(c, size));
     d.setBounds(0, 0, dp(c, size), dp(c, size));
     return d;
+  }
+
+  // Only the narrow strip behind the navigation is recorded. Children keep their
+  // RecyclerView display lists; no screenshots, bitmap copies or frame timers.
+  static final class Acrylic extends FrameLayout {
+    private final View backdrop;
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path clip = new Path();
+    private final RectF bounds = new RectF();
+    private Api31 renderer;
+
+    Acrylic(Context c, View backdrop) {
+      super(c);
+      this.backdrop = backdrop;
+      setWillNotDraw(false);
+      setClipChildren(false);
+      setBackground(rounded(c, 0, 0, 29));
+      setOutlineProvider(
+          new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View v, android.graphics.Outline outline) {
+              outline.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(c, 29));
+              outline.setAlpha(1);
+            }
+          });
+      shadow(this, 8);
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+      bounds.set(.5f, .5f, w - .5f, h - .5f);
+      clip.reset();
+      clip.addRoundRect(bounds, dp(getContext(), 29), dp(getContext(), 29), Path.Direction.CW);
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+      int saved = canvas.save();
+      canvas.clipPath(clip);
+      boolean hardware = android.os.Build.VERSION.SDK_INT >= 31 && canvas.isHardwareAccelerated();
+      if (hardware) {
+        if (renderer == null) renderer = new Api31(getContext());
+        renderer.draw(canvas, backdrop, this);
+      }
+      paint.setStyle(Paint.Style.FILL);
+      paint.setColor(hardware ? 0xbaf9f6ea : 0xe8f9f6ea);
+      canvas.drawRect(bounds, paint);
+      paint.setStyle(Paint.Style.STROKE);
+      paint.setStrokeWidth(dp(getContext(), 1));
+      paint.setColor(0xbfffffff);
+      canvas.drawRoundRect(bounds, dp(getContext(), 29), dp(getContext(), 29), paint);
+      canvas.restoreToCount(saved);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+      if (renderer != null) renderer.release();
+      renderer = null;
+      super.onDetachedFromWindow();
+    }
+  }
+
+  @android.annotation.TargetApi(31)
+  private static final class Api31 {
+    private final android.graphics.RenderNode node = new android.graphics.RenderNode("Vexa acrylic");
+    private final int margin;
+    private final int[] sourcePosition = new int[2], targetPosition = new int[2];
+
+    Api31(Context c) {
+      margin = dp(c, 28);
+      node.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
+          dp(c, 18), dp(c, 18), android.graphics.Shader.TileMode.CLAMP));
+    }
+
+    static void blur(View view, boolean blurred) {
+      view.setRenderEffect(blurred
+          ? android.graphics.RenderEffect.createBlurEffect(
+              dp(view.getContext(), 3), dp(view.getContext(), 3), android.graphics.Shader.TileMode.CLAMP)
+          : null);
+    }
+
+    void draw(Canvas canvas, View source, View target) {
+      source.getLocationInWindow(sourcePosition);
+      target.getLocationInWindow(targetPosition);
+      int w = target.getWidth() + margin * 2, h = target.getHeight() + margin * 2;
+      node.setPosition(-margin, -margin, w - margin, h - margin);
+      android.graphics.RecordingCanvas recording = node.beginRecording(w, h);
+      try {
+        recording.drawColor(PAPER);
+        recording.translate(
+            margin + sourcePosition[0] - targetPosition[0],
+            margin + sourcePosition[1] - targetPosition[1]);
+        source.draw(recording);
+      } finally {
+        node.endRecording();
+      }
+      canvas.drawRenderNode(node);
+    }
+
+    void release() {
+      node.discardDisplayList();
+    }
   }
 
   static final class Icon extends View {

@@ -35,16 +35,22 @@ final class NativeOperationDialog {
     if (edit == null) NativeApp.send("snapshot");
     defaultDate = NativeApp.string("today");
     type = edit == null ? 1 : edit.optInt("type");
-    sheet = forms.new Sheet("", false);
+    sheet = forms.new Sheet(edit == null ? "Операция" : "Редактировать операцию", true);
     LinearLayout body = sheet.body;
     LinearLayout buttons = NativeTheme.row(c);
-    NativeTheme.add(body, buttons, 44);
+    int inset = NativeTheme.dp(c, 4);
+    buttons.setPadding(inset, inset, inset, inset);
+    buttons.setBackground(NativeTheme.rounded(c, NativeTheme.SOFT, 0, 24));
+    buttons.setClipChildren(false);
+    NativeTheme.add(body, buttons, 48);
     String[] labels = {"Расход", "Перевод", "Доход"};
     int[] values = {1, 2, 0};
     for (int i = 0; i < 3; i++) {
       final int value = values[i];
       types[i] = NativeTheme.button(c, labels[i], () -> selectType(value));
-      buttons.addView(types[i], new LinearLayout.LayoutParams(0, -1, 1));
+      LinearLayout.LayoutParams tab = new LinearLayout.LayoutParams(0, -1, 1);
+      if (i > 0) tab.leftMargin = NativeTheme.dp(c, 3);
+      buttons.addView(types[i], tab);
     }
     NativeTheme.gap(body, 10);
     LinearLayout fields = NativeTheme.row(c);
@@ -55,6 +61,7 @@ final class NativeOperationDialog {
     swap = NativeTheme.button(c, "⇄", this::swapAccounts);
     swap.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 22);
     swap.setContentDescription("Поменять счета местами");
+    NativeTheme.round(swap, false);
     fields.addView(swap, NativeTheme.lp(NativeTheme.dp(c, 44), NativeTheme.dp(c, 44)));
     LinearLayout.LayoutParams rightParams = new LinearLayout.LayoutParams(0, -2, 1);
     rightParams.leftMargin = NativeTheme.dp(c, 7);
@@ -92,11 +99,11 @@ final class NativeOperationDialog {
     NativeTheme.gap(body, 10);
     forms.label(body, "Сумма");
     FrameLayout amountRow = new FrameLayout(c);
-    NativeTheme.add(body, amountRow, 48);
+    NativeTheme.add(body, amountRow, 64);
     amount =
         NativeTheme.edit(
             c, "Сумма", edit == null ? "" : edit.optString("amountInput"), "0", true, 0);
-    amount.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 34);
+    amount.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 40);
     amount.setTypeface(NativeTheme.font(c, "PTSerif", false));
     amount.setGravity(Gravity.CENTER);
     amount.setPadding(NativeTheme.dp(c, 36), 0, NativeTheme.dp(c, 36), 0);
@@ -209,7 +216,7 @@ final class NativeOperationDialog {
     ((TextView) secondary.wrapper.getChildAt(0)).setText(type == 2 ? "Куда" : "Категория");
     int[] values = {1, 2, 0};
     for (int i = 0; i < 3; i++) {
-      NativeTheme.outlined(types[i], type == values[i], NativeTheme.INK);
+      NativeTheme.segment(types[i], type == values[i]);
       types[i].setEnabled(values[i] != 2 || NativeApp.flag("canTransfer"));
     }
     JSONObject selected = account.find(account.id);

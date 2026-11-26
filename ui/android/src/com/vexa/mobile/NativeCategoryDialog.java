@@ -38,9 +38,9 @@ final class NativeCategoryDialog {
                     name.getText().toString(),
                     "type",
                     Integer.parseInt(type.id))));
-    NativeForms.labelStyle(name, 16, NativeTheme.INK);
-    type.caption.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16);
-    type.caption.setTextColor(NativeTheme.INK);
+    NativeForms.labelStyle(name, 14, NativeTheme.MUTED);
+    type.caption.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14);
+    type.caption.setTextColor(NativeTheme.MUTED);
     s.show();
     s.focus(name);
   }

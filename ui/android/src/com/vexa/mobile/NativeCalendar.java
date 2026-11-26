@@ -34,13 +34,14 @@ final class NativeCalendar {
     }
     month.set(Calendar.DAY_OF_MONTH, 1);
     sheet = forms.new Sheet(caption, true);
-    sheet.overlay.setBackgroundColor(0x61031528);
+    sheet.overlay.setBackgroundColor(0x42031528);
     LinearLayout header = NativeTheme.row(forms.c);
     NativeTheme.add(sheet.body, header, 44);
     previous =
-        NativeTheme.button(
+        NativeTheme.iconButton(
             forms.c,
-            "‹",
+            "M14 6l-6 6 6 6",
+            "Предыдущий месяц",
             () -> {
               month.add(Calendar.MONTH, -1);
               render();
@@ -51,9 +52,10 @@ final class NativeCalendar {
     title.setGravity(Gravity.CENTER);
     header.addView(title, new LinearLayout.LayoutParams(0, -1, 1));
     next =
-        NativeTheme.button(
+        NativeTheme.iconButton(
             forms.c,
-            "›",
+            "M10 6l6 6-6 6",
+            "Следующий месяц",
             () -> {
               month.add(Calendar.MONTH, 1);
               render();
@@ -73,7 +75,7 @@ final class NativeCalendar {
     NativeTheme.add(sheet.body, grid, 234);
     NativeTheme.line(sheet.body, NativeTheme.LINE);
     TextView now = NativeTheme.button(forms.c, "Сегодня", () -> choose(today));
-    now.setTextColor(NativeTheme.ACCENT);
+    NativeTheme.outlined(now, false, NativeTheme.ACCENT);
     NativeTheme.add(sheet.body, now, 44);
     render();
     sheet.show();
@@ -114,7 +116,7 @@ final class NativeCalendar {
                 ? NativeTheme.SIDEBAR
                 : text.equals(today) ? NativeTheme.ACCENT : NativeTheme.INK);
         cell.setBackground(
-            NativeTheme.background(forms.c, chosen ? NativeTheme.INK : 0, NativeTheme.SOFT, 0));
+            NativeTheme.roundedBackground(forms.c, chosen ? NativeTheme.INK : 0, NativeTheme.SOFT, 0, 100));
         if (day < 1 || day > days) {
           cell.setVisibility(View.INVISIBLE);
           cell.setEnabled(false);

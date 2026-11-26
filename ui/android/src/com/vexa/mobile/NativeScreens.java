@@ -18,10 +18,11 @@ import org.json.JSONObject;
 final class NativeScreens {
   final NativeApp app;
   final FrameLayout shell;
-  private final LinearLayout column;
+  private final FrameLayout column;
   private final FrameLayout pages;
   private final Page[] built = new Page[6];
   private final LinearLayout navigation;
+  private NativeTheme.Acrylic navigationSurface;
   private final TextView[] tabs = new TextView[5];
   private final NativeTheme.Icon[] icons = new NativeTheme.Icon[5];
   private int selected;
@@ -49,21 +50,39 @@ final class NativeScreens {
             column.layout(left, 0, left + column.getMeasuredWidth(), getHeight());
           }
         };
-    column = NativeTheme.column(c);
+    column = new FrameLayout(c);
+    column.setClipChildren(false);
     shell.addView(column, new FrameLayout.LayoutParams(-1, -1));
-    pages = new FrameLayout(c);
-    column.addView(pages, new LinearLayout.LayoutParams(-1, 0, 1));
+    pages = new FrameLayout(c) {
+      @Override
+      public void onDescendantInvalidated(View child, View target) {
+        super.onDescendantInvalidated(child, target);
+        if (navigationSurface != null) navigationSurface.invalidate();
+      }
+    };
+    column.addView(pages, new FrameLayout.LayoutParams(-1, -1));
+    View fade = new View(c);
+    fade.setBackground(new android.graphics.drawable.GradientDrawable(
+        android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP,
+        new int[] {NativeTheme.PAPER, 0x99f3eddf, 0x00f3eddf}));
+    column.addView(fade, new FrameLayout.LayoutParams(
+        -1, NativeTheme.dp(c, NativeTheme.NAVIGATION_SPACE), Gravity.BOTTOM));
     navigation = NativeTheme.row(c);
-    navigation.setPadding(1, 1, 1, 1);
-    navigation.setBackgroundColor(NativeTheme.INK);
-    NativeTheme.add(column, navigation, 64);
+    navigation.setPadding(NativeTheme.dp(c, 8), NativeTheme.dp(c, 6),
+        NativeTheme.dp(c, 8), NativeTheme.dp(c, 6));
+    navigationSurface = new NativeTheme.Acrylic(c, pages);
+    navigationSurface.addView(navigation, new FrameLayout.LayoutParams(-1, -1));
+    FrameLayout.LayoutParams navPosition = new FrameLayout.LayoutParams(
+        -1, NativeTheme.dp(c, 74), Gravity.BOTTOM);
+    navPosition.setMargins(NativeTheme.dp(c, 16), 0, NativeTheme.dp(c, 16), NativeTheme.dp(c, 15));
+    column.addView(navigationSurface, navPosition);
     String[] labels = {"Обзор", "Категории", "+", "Счета", "Ещё"};
     String[] paths = {
       "M3 4h8v7H3z M14 4h7v7h-7z M3 14h8v6H3z M14 14h7v6h-7z",
       "M3 7v12h18V7h-9l-2-2H3z M3 10h18",
       "",
       "M3 6h18v13H3z M3 10h18 M6 15h5",
-      "M5 12h0 M12 12h0 M19 12h0"
+      "M5 12h.01 M12 12h.01 M19 12h.01"
     };
     for (int i = 0; i < 5; i++) {
       final int index = i;
@@ -82,23 +101,22 @@ final class NativeScreens {
                     NativeTheme.dp(c, 3),
                     paint);
               }
-              if (isSelected() && index != 2) {
-                paint.setColor(NativeTheme.ACCENT);
-                canvas.drawRect(
-                    0, getHeight() - NativeTheme.dp(c, 3), getWidth(), getHeight(), paint);
-              }
             }
           };
       cell.setOrientation(LinearLayout.VERTICAL);
       cell.setGravity(Gravity.CENTER);
-      navigation.addView(cell, new LinearLayout.LayoutParams(0, -1, i == 2 ? .8f : 1));
+      navigation.addView(cell, new LinearLayout.LayoutParams(0, -1, i == 2 ? .95f : 1));
       if (i != 2) {
         icons[i] = new NativeTheme.Icon(c, paths[i], NativeTheme.MUTED);
-        cell.addView(icons[i], NativeTheme.lp(NativeTheme.dp(c, 24), NativeTheme.dp(c, 24)));
+        cell.addView(icons[i], NativeTheme.lp(NativeTheme.dp(c, 21), NativeTheme.dp(c, 21)));
+        NativeTheme.gap(cell, 5);
       }
-      tabs[i] = NativeTheme.text(c, labels[i], i == 2 ? 34 : 12);
+      tabs[i] = NativeTheme.text(c, labels[i], i == 2 ? 30 : 11);
       tabs[i].setGravity(Gravity.CENTER);
-      NativeTheme.add(cell, tabs[i], -2);
+      if (i == 2) {
+        cell.addView(tabs[i], NativeTheme.lp(NativeTheme.dp(c, 49), NativeTheme.dp(c, 49)));
+        NativeTheme.shadow(tabs[i], 4);
+      } else NativeTheme.add(cell, tabs[i], -2);
       cell.setFocusable(true);
       cell.setContentDescription(labels[i]);
       cell.setOnClickListener(
@@ -184,14 +202,19 @@ final class NativeScreens {
       View cell = navigation.getChildAt(i);
       boolean on = i == active;
       cell.setSelected(on);
-      cell.setBackground(
-          NativeTheme.background(
-              app.activity,
-              i == 2
-                  ? add ? NativeTheme.INK : NativeTheme.SOFT
-                  : on ? NativeTheme.SIDEBAR : NativeTheme.PAPER,
-              NativeTheme.SOFT,
-              NativeTheme.LINE));
+      cell.setBackground(NativeTheme.roundedBackground(
+          app.activity, on && i != 2 ? 0x99e9e0ce : 0, NativeTheme.SOFT, 0, 20));
+      if (i == 2) {
+        tabs[i].setText("");
+        tabs[i].setPadding(NativeTheme.dp(app.activity, 12), 0, NativeTheme.dp(app.activity, 12), 0);
+        tabs[i].setCompoundDrawables(NativeTheme.iconDrawable(app.activity,
+            "M12 5v14 M5 12h14", add ? NativeTheme.SIDEBAR : NativeTheme.MUTED, 24), null, null, null);
+        tabs[i].setBackground(NativeTheme.roundedBackground(
+            app.activity, add ? NativeTheme.INK : NativeTheme.SOFT, NativeTheme.MUTED, 0, 100));
+        tabs[i].setAlpha(add ? 1 : .55f);
+        cell.setContentDescription(selected == 1 ? "Добавить категорию"
+            : selected == 2 ? "Добавить счёт" : "Добавить операцию");
+      }
       tabs[i].setTypeface(NativeTheme.font(app.activity, "Arimo", i != 2 && on));
       tabs[i].setTextColor(
           i == 2
@@ -276,9 +299,10 @@ final class NativeScreens {
       if (index == 0) {
         LinearLayout top = NativeTheme.column(c);
         top.setPadding(
-            NativeTheme.dp(c, 16), NativeTheme.dp(c, compact ? 8 : 21), NativeTheme.dp(c, 16), 0);
+            NativeTheme.dp(c, NativeTheme.PAGE_INSET), NativeTheme.dp(c, compact ? 8 : 24), NativeTheme.dp(c, NativeTheme.PAGE_INSET), 0);
         NativeTheme.add(view, top, -2);
         TextView caption = NativeTheme.text(c, "ОБЩИЙ ОСТАТОК", 12, "Cousine", NativeTheme.MUTED);
+        caption.setLetterSpacing(.1f);
         NativeTheme.add(top, caption, -2);
         NativeTheme.gap(top, compact ? 4 : 7);
         total = NativeTheme.text(c, "—", compact ? 32 : 44, "PTSerif", NativeTheme.INK);
@@ -289,8 +313,9 @@ final class NativeScreens {
         LinearLayout totalRow = NativeTheme.row(c);
         totalRow.addView(total, new LinearLayout.LayoutParams(0, -1, 1));
         amountsToggle = NativeTheme.button(c, "", NativeApp::toggleAmounts);
+        NativeTheme.round(amountsToggle, true);
         totalRow.addView(
-            amountsToggle, NativeTheme.lp(NativeTheme.dp(c, 44), -1));
+            amountsToggle, NativeTheme.lp(NativeTheme.dp(c, 44), NativeTheme.dp(c, 44)));
         NativeTheme.add(top, totalRow, compact ? 44 : 56);
         NativeTheme.gap(top, compact ? 10 : 17);
         assetSelector(c, top, true);
@@ -299,46 +324,44 @@ final class NativeScreens {
         LinearLayout accountTitle = NativeTheme.row(c);
         NativeTheme.add(top, accountTitle, 26);
         accountTitle.addView(
-            NativeTheme.text(c, "Счета", 19, "PTSerif", NativeTheme.INK),
+            NativeTheme.text(c, "Счета", 24, "PTSerif", NativeTheme.INK),
             new LinearLayout.LayoutParams(0, -1, 1));
         TextView all =
             NativeTheme.button(c, "Вся история", () -> NativeApp.send("account", "id", ""));
-        all.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 12);
+        all.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14);
+        all.setTextColor(NativeTheme.MUTED);
         accountTitle.addView(all, NativeTheme.lp(-2, -1));
         NativeTheme.gap(top, 10);
       } else {
-        LinearLayout head = NativeTheme.row(c);
-        NativeTheme.horizontalPadding(head, 16);
-        NativeTheme.add(view, head, 52);
-        TextView back =
-            NativeTheme.button(
-                c,
-                "‹",
-                () -> {
-                  show(0);
-                  NativeApp.send("resetHistory");
-                });
-        back.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 28);
-        head.addView(back, NativeTheme.lp(NativeTheme.dp(c, 44), -1));
-        title = NativeTheme.text(c, "История операций", 24, "PTSerif", NativeTheme.INK);
-        head.addView(title, new LinearLayout.LayoutParams(0, -1, 1));
+        LinearLayout head = NativeTheme.column(c);
+        NativeTheme.horizontalPadding(head, NativeTheme.PAGE_INSET);
+        NativeTheme.add(view, head, -2);
+        NativeTheme.gap(head, compact ? 8 : 20);
+        backRow(head, () -> {
+          show(0);
+          NativeApp.send("resetHistory");
+        });
+        title = heading(head, "История операций");
+        NativeTheme.gap(head, 16);
       }
       if (index == 5) NativeTheme.gap(view, 8);
       strip = new NativeList(c, true);
       strip.compact = compact;
-      strip.setPadding(NativeTheme.dp(c, 16), 0, NativeTheme.dp(c, 16), 0);
-      NativeTheme.add(view, strip, compact ? 73 : 86);
+      strip.setPadding(NativeTheme.dp(c, NativeTheme.PAGE_INSET), NativeTheme.dp(c, 4),
+          NativeTheme.dp(c, NativeTheme.PAGE_INSET), NativeTheme.dp(c, 10));
+      strip.setClipChildren(false);
+      NativeTheme.add(view, strip, compact ? 115 : 134);
       if (index == 5) NativeTheme.gap(view, 12);
       if (index == 0) {
         noAccounts = NativeTheme.text(c, "Счетов пока нет", 14, "Arimo", NativeTheme.MUTED);
-        NativeTheme.horizontalPadding(noAccounts, 16);
+        NativeTheme.horizontalPadding(noAccounts, NativeTheme.PAGE_INSET);
         NativeTheme.add(view, noAccounts, 35);
         noAccounts.setVisibility(View.GONE);
       }
       strip.action = (d, a) -> NativeApp.send("account", "id", d.optString("id"));
       if (index == 0) {
         LinearLayout heading = NativeTheme.row(c);
-        NativeTheme.horizontalPadding(heading, 16);
+        NativeTheme.horizontalPadding(heading, NativeTheme.PAGE_INSET);
         NativeTheme.add(view, heading, 50);
         heading.addView(
             NativeTheme.text(c, "История", 23, "PTSerif", NativeTheme.INK),
@@ -357,18 +380,19 @@ final class NativeScreens {
                         .showSoftInput(search, 0);
                   } else NativeApp.send("search", "text", "");
                 });
+        NativeTheme.round(toggle, true);
         toggle.setCompoundDrawables(
             NativeTheme.iconDrawable(
-                c, "M19 19l-5-5 M16 9a7 7 0 1 1-14 0a7 7 0 1 1 14 0", NativeTheme.INK, 24),
+                c, "M19 19l-5-5 M16 9a7 7 0 1 1-14 0a7 7 0 1 1 14 0", NativeTheme.INK, 20),
             null,
             null,
             null);
         toggle.setContentDescription("Поиск операций");
         toggle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 28);
-        heading.addView(toggle, NativeTheme.lp(NativeTheme.dp(c, 44), -1));
+        heading.addView(toggle, NativeTheme.lp(NativeTheme.dp(c, 44), NativeTheme.dp(c, 44)));
       }
       searchRow = NativeTheme.row(c);
-      NativeTheme.horizontalPadding(searchRow, 16);
+      NativeTheme.horizontalPadding(searchRow, NativeTheme.PAGE_INSET);
       NativeTheme.add(view, searchRow, 52);
       if (index == 0) searchRow.setVisibility(View.GONE);
       search =
@@ -403,7 +427,7 @@ final class NativeScreens {
       searchRow.addView(clear, NativeTheme.lp(NativeTheme.dp(c, 36), -1));
       if (index == 5) {
         LinearLayout filters = NativeTheme.row(c);
-        NativeTheme.horizontalPadding(filters, 16);
+        NativeTheme.horizontalPadding(filters, NativeTheme.PAGE_INSET);
         NativeTheme.add(view, filters, 44);
         filterTabs = new TextView[4];
         String[] labels = {"Все", "Расходы", "Доходы", "Переводы"};
@@ -417,7 +441,8 @@ final class NativeScreens {
         }
       }
       history = new NativeList(c, false);
-      history.setPadding(NativeTheme.dp(c, 16), 0, NativeTheme.dp(c, 16), 0);
+      history.setPadding(NativeTheme.dp(c, NativeTheme.PAGE_INSET), 0,
+          NativeTheme.dp(c, NativeTheme.PAGE_INSET), NativeTheme.dp(c, NativeTheme.NAVIGATION_SPACE));
       view.addView(history, new LinearLayout.LayoutParams(-1, 0, 1));
       history.action = (d, a) -> app.forms.operationActions(d);
       history.nearEnd =
@@ -438,7 +463,7 @@ final class NativeScreens {
 
     void assetSelector(Context c, LinearLayout parent, boolean fromDashboard) {
       LinearLayout assets = NativeTheme.row(c);
-      NativeTheme.add(parent, assets, 36);
+      NativeTheme.add(parent, assets, 45);
       assetTabs = new TextView[3];
       String[] names = {"Фиат", "Криптовалюта", "Инвестиции"};
       for (int i = 0; i < names.length; i++) {
@@ -447,9 +472,9 @@ final class NativeScreens {
             NativeTheme.button(
                 c, names[i], () -> selectAsset(tabIndex, fromDashboard));
         NativeTheme.tab(assetTabs[i]);
-        assetTabs[i].setPadding(0, 0, 0, 0);
+        assetTabs[i].setPadding(0, 0, 0, NativeTheme.dp(c, 10));
         LinearLayout.LayoutParams tab = new LinearLayout.LayoutParams(-2, -1);
-        if (i > 0) tab.leftMargin = NativeTheme.dp(c, 18);
+        if (i > 0) tab.leftMargin = NativeTheme.dp(c, 20);
         assets.addView(assetTabs[i], tab);
       }
       assets.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
@@ -458,13 +483,14 @@ final class NativeScreens {
     void accounts(Context c) {
       title = heading(view, "Счета / " + NativeApp.string("selectedAssetName"), true);
       LinearLayout selector = NativeTheme.column(c);
-      NativeTheme.horizontalPadding(selector, 16);
+      NativeTheme.horizontalPadding(selector, NativeTheme.PAGE_INSET);
       NativeTheme.gap(selector, 8);
       assetSelector(c, selector, false);
       NativeTheme.line(selector, NativeTheme.LINE);
       NativeTheme.add(view, selector, -2);
       accounts = new NativeList(c, false);
-      NativeTheme.horizontalPadding(accounts, 16);
+      accounts.setPadding(NativeTheme.dp(c, NativeTheme.PAGE_INSET), 0,
+          NativeTheme.dp(c, NativeTheme.PAGE_INSET), NativeTheme.dp(c, NativeTheme.NAVIGATION_SPACE));
       view.addView(accounts, new LinearLayout.LayoutParams(-1, 0, 1));
       accounts.action = (d, a) -> app.forms.recordMenu(a, d, false);
     }
@@ -473,7 +499,7 @@ final class NativeScreens {
       heading(view, "Категории", true);
       LinearLayout body = NativeTheme.row(c);
       body.setGravity(Gravity.TOP);
-      NativeTheme.horizontalPadding(body, 16);
+      NativeTheme.horizontalPadding(body, NativeTheme.PAGE_INSET);
       view.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
       LinearLayout left = NativeTheme.column(c), right = NativeTheme.column(c);
       body.addView(left, new LinearLayout.LayoutParams(0, -1, 1));
@@ -486,6 +512,8 @@ final class NativeScreens {
       income = new NativeList(c, false);
       left.addView(expense, new LinearLayout.LayoutParams(-1, 0, 1));
       right.addView(income, new LinearLayout.LayoutParams(-1, 0, 1));
+      expense.setPadding(0, 0, 0, NativeTheme.dp(c, NativeTheme.NAVIGATION_SPACE));
+      income.setPadding(0, 0, 0, NativeTheme.dp(c, NativeTheme.NAVIGATION_SPACE));
       expense.action = income.action = (d, a) -> app.forms.recordMenu(a, d, true);
     }
 
@@ -510,21 +538,15 @@ final class NativeScreens {
       NativeTheme.add(view, scroll, -1);
       LinearLayout content = NativeTheme.column(c);
       content.setPadding(
-          NativeTheme.dp(c, 16),
-          NativeTheme.dp(c, 14),
-          NativeTheme.dp(c, 16),
-          NativeTheme.dp(c, 16));
+          NativeTheme.dp(c, NativeTheme.PAGE_INSET),
+          NativeTheme.dp(c, 20),
+          NativeTheme.dp(c, NativeTheme.PAGE_INSET),
+          NativeTheme.dp(c, NativeTheme.NAVIGATION_SPACE));
       scroll.addView(content, new ScrollView.LayoutParams(-1, -2));
-      TextView back =
-          NativeTheme.button(
-              c,
-              "‹ Обзор",
-              () -> {
-                show(0);
-                NativeApp.send("resetHistory");
-              });
-      back.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
-      NativeTheme.add(content, back, 44);
+      backRow(content, () -> {
+        show(0);
+        NativeApp.send("resetHistory");
+      });
       NativeTheme.gap(content, 16);
       heading(content, name);
       return content;
@@ -539,14 +561,13 @@ final class NativeScreens {
       NativeTheme.add(
           body, NativeTheme.text(c, "За всё время", 14, "Arimo", NativeTheme.MUTED), -2);
       NativeTheme.gap(body, 14);
-      summary = NativeTheme.text(c, "", 18, "Cousine", NativeTheme.INK);
-      NativeTheme.bold(summary, "Cousine");
+      summary = NativeTheme.text(c, "", 27, "PTSerif", NativeTheme.INK);
       NativeTheme.add(body, summary, -2);
       summaryCaption = NativeTheme.text(c, "", 14, "Arimo", NativeTheme.MUTED);
       NativeTheme.add(body, summaryCaption, -2);
       NativeTheme.gap(body, 14);
       chart = new NativeChart(c);
-      LinearLayout.LayoutParams cp = NativeTheme.lp(NativeTheme.dp(c, 300), NativeTheme.dp(c, 300));
+      LinearLayout.LayoutParams cp = NativeTheme.lp(-1, NativeTheme.dp(c, 278));
       cp.gravity = Gravity.CENTER_HORIZONTAL;
       body.addView(chart, cp);
       NativeTheme.gap(body, 22);
@@ -570,9 +591,13 @@ final class NativeScreens {
                       baseCurrency,
                       NativeApp.string("baseCurrencyCode"),
                       value -> NativeApp.send("baseCurrency", "currency", value)));
-      baseCurrency.setBackground(
-          NativeTheme.background(c, NativeTheme.SIDEBAR, NativeTheme.SOFT, NativeTheme.LINE));
-      NativeTheme.add(body, baseCurrency, 48);
+      baseCurrency.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 25);
+      baseCurrency.setTypeface(NativeTheme.font(c, "PTSerif", false));
+      baseCurrency.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+      baseCurrency.setPadding(0, 0, 0, 0);
+      baseCurrency.setCompoundDrawables(null, null,
+          NativeTheme.iconDrawable(c, "M8 5l7 7-7 7", NativeTheme.MUTED, 19), null);
+      NativeTheme.add(body, baseCurrency, 56);
       NativeTheme.gap(body, 16);
       NativeTheme.line(body, NativeTheme.LINE);
       NativeTheme.gap(body, 16);
@@ -594,7 +619,7 @@ final class NativeScreens {
         String path = "M2 12Q12 2 22 12Q12 22 2 12Z M15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12";
         if (hidden) path += " M3 3L21 21";
         amountsToggle.setCompoundDrawables(
-            NativeTheme.iconDrawable(app.activity, path, NativeTheme.INK, 24),
+            NativeTheme.iconDrawable(app.activity, path, NativeTheme.INK, 20),
             null, null, null);
         amountsToggle.setSelected(hidden);
         amountsToggle.setContentDescription(hidden ? "Показать суммы" : "Скрыть суммы");
@@ -607,6 +632,7 @@ final class NativeScreens {
         for (int i = 0; i < 3; i++) {
           boolean on = i != 1 && (i == 0 ? 0 : 1) == NativeApp.state().optInt("selectedAsset");
           assetTabs[i].setTextColor(on ? NativeTheme.INK : NativeTheme.MUTED);
+          assetTabs[i].setTypeface(NativeTheme.font(app.activity, "Arimo", on));
           assetTabs[i].setSelected(on);
           assetTabs[i].setEnabled(
               NativeApp.flag("ready") && !NativeApp.flag("commandPending"));
@@ -615,7 +641,7 @@ final class NativeScreens {
         NativeTheme.set(
             title,
             index == 2
-                ? "Счета / " + NativeApp.string("selectedAssetName")
+                ? accountHeading()
                 : NativeApp.string("historyCategoryName").isEmpty()
                     ? "История операций"
                     : NativeApp.string("historyCategoryName"));
@@ -652,10 +678,8 @@ final class NativeScreens {
       if (filterTabs != null) {
         int[] types = {-1, 1, 0, 2};
         for (int i = 0; i < 4; i++)
-          NativeTheme.outlined(
-              filterTabs[i],
-              NativeApp.state().optInt("historyOperationType", -1) == types[i],
-              NativeTheme.INK);
+          NativeTheme.filter(
+              filterTabs[i], NativeApp.state().optInt("historyOperationType", -1) == types[i]);
       }
       if (search != null
           && changes.has("historySearchText")
@@ -742,7 +766,7 @@ final class NativeScreens {
         legend.submit(rows);
       }
       if (baseCurrency != null) {
-        NativeTheme.set(baseCurrency, NativeApp.string("baseCurrencyCode") + "  ⌄");
+        NativeTheme.set(baseCurrency, NativeApp.string("baseCurrencyCode"));
         NativeTheme.set(version, "Версия Vexa " + NativeApp.string("currentVersion"));
         updateButton.setVisibility(NativeApp.flag("updateAvailable") ? View.VISIBLE : View.GONE);
       }
@@ -763,19 +787,45 @@ final class NativeScreens {
     }
   }
 
+  void backRow(LinearLayout parent, Runnable action) {
+    Context c = app.activity;
+    LinearLayout row = NativeTheme.row(c);
+    NativeTheme.add(parent, row, 44);
+    TextView back = NativeTheme.iconButton(c, "M14 6l-6 6 6 6", "Обзор", action);
+    row.addView(back, NativeTheme.lp(NativeTheme.dp(c, 40), NativeTheme.dp(c, 40)));
+    TextView caption = NativeTheme.text(c, "Обзор", 14, "Arimo", NativeTheme.MUTED);
+    LinearLayout.LayoutParams label = new LinearLayout.LayoutParams(-2, -1);
+    label.leftMargin = NativeTheme.dp(c, 10);
+    row.addView(caption, label);
+    row.setOnClickListener(v -> action.run());
+  }
+
   TextView heading(LinearLayout parent, String value) {
     return heading(parent, value, false);
+  }
+
+  CharSequence accountHeading() {
+    android.text.SpannableString text =
+        new android.text.SpannableString("Счета / " + NativeApp.string("selectedAssetName"));
+    int flags = android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE;
+    text.setSpan(new android.text.style.AbsoluteSizeSpan(16, true), 5, text.length(), flags);
+    text.setSpan(new android.text.style.ForegroundColorSpan(NativeTheme.MUTED), 5, text.length(), flags);
+    text.setSpan(new android.text.style.TypefaceSpan("sans-serif"), 5, text.length(), flags);
+    return text;
   }
 
   TextView heading(LinearLayout parent, String value, boolean padded) {
     Context c = app.activity;
     LinearLayout wrapper = NativeTheme.column(c);
-    if (padded) NativeTheme.horizontalPadding(wrapper, 16);
+    if (padded) NativeTheme.horizontalPadding(wrapper, NativeTheme.PAGE_INSET);
     NativeTheme.gap(wrapper, 13);
-    TextView title = NativeTheme.text(c, value, 27, "PTSerif", NativeTheme.INK);
-    NativeTheme.bold(title, "PTSerif");
+    TextView title = NativeTheme.text(c, value, 32, "PTSerif", NativeTheme.INK);
+    if (value.startsWith("Счета / ")) title.setText(accountHeading());
+    NativeTheme.single(title);
+    androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+        title, 20, 32, 1, android.util.TypedValue.COMPLEX_UNIT_DIP);
     NativeTheme.add(wrapper, title, 50);
-    NativeTheme.line(wrapper, NativeTheme.INK);
+    NativeTheme.line(wrapper, NativeTheme.LINE);
     NativeTheme.add(parent, wrapper, -2);
     return title;
   }

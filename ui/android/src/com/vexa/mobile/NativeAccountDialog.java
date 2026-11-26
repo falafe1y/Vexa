@@ -200,22 +200,22 @@ final class NativeAccountDialog {
                   "day",
                   dayNumber));
         });
-    NativeForms.labelStyle(name, 16, NativeTheme.INK);
-    NativeForms.labelStyle(limit, 16, NativeTheme.INK);
+    NativeForms.labelStyle(name, 14, NativeTheme.MUTED);
+    NativeForms.labelStyle(limit, 14, NativeTheme.MUTED);
     for (NativeForms.Choice choice : new NativeForms.Choice[] {type, currency}) {
-      choice.caption.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16);
-      choice.caption.setTextColor(NativeTheme.INK);
+      choice.caption.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14);
+      choice.caption.setTextColor(NativeTheme.MUTED);
     }
     for (NativeForms.Choice choice : new NativeForms.Choice[] {payout, basis}) {
-      choice.caption.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 12);
-      choice.field.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14);
+      choice.caption.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14);
+      choice.field.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16);
     }
-    NativeForms.labelStyle(rate, 12, NativeTheme.MUTED);
-    NativeForms.labelStyle(day, 12, NativeTheme.MUTED);
-    rate.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14);
-    day.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14);
-    amountLabel.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16);
-    amountLabel.setTextColor(NativeTheme.INK);
+    NativeForms.labelStyle(rate, 14, NativeTheme.MUTED);
+    NativeForms.labelStyle(day, 14, NativeTheme.MUTED);
+    rate.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16);
+    day.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16);
+    amountLabel.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14);
+    amountLabel.setTextColor(NativeTheme.MUTED);
     refresh();
     sheet.show();
     sheet.focus(name);
