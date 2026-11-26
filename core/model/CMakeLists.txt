@@ -9,6 +9,9 @@ add_library(core_model STATIC
     Money.h
     Operation.h Operation.cpp
     ExchangeRate.h ExchangeRate.cpp
+    ExchangeRates.h ExchangeRates.cpp
+    SavingsTerms.h SavingsTerms.cpp
+    SavingsCalculator.h SavingsCalculator.cpp
     Ledger.h Ledger.cpp
 )
 

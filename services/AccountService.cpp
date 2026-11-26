@@ -4,6 +4,7 @@
 #include "Database.h"
 #include "Ledger.h"
 #include "Money.h"
+#include <stdexcept>
 
 namespace services {
 
@@ -14,6 +15,8 @@ QUuid AccountService::create(
     qint64 openingBalanceMinor,
     qint64 creditLimitMinor, bool includeDebtInTotal)
 {
+    if (type == core::model::AccountType::Savings)
+        throw std::invalid_argument("Укажите условия накопительного счёта");
     const auto currency =
         core::model::Currency::fromCode(
             currencyCode.toStdString()

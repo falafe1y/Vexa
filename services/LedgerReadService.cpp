@@ -65,6 +65,9 @@ AccountList LedgerReadService::accounts() const
             ledger_.availableBalance(account.id()).minorUnits();
 
         data.includeDebtInTotal = account.includesDebtInTotal();
+        data.assetClass = account.assetClass();
+        const auto terms = ledger_.savingsTerms().constFind(account.id());
+        if (terms != ledger_.savingsTerms().cend()) data.savings = terms.value();
         result.push_back(data);
     }
 
@@ -144,6 +147,7 @@ OperationData LedgerReadService::makeOperationData(
     data.id = operation.id();
     data.date = operation.date();
     data.description = operation.description();
+    data.automaticInterest = operation.isSavingsInterest();
 
     const auto fillAccountAndAmount =
         [this, &data](const QUuid& accountId, Money amount) {
@@ -230,11 +234,11 @@ ExpenseSummary LedgerReadService::expenseSummary(core::model::Currency currency)
         addAmount(subtotals[expense->categoryId], expense->amount);
     }
 
-    const auto convertTotal = [currency](const CurrencyTotals& amounts) {
+    const auto convertTotal = [this, currency](const CurrencyTotals& amounts) {
         auto total = Money::fromMinorUnits(0, currency);
         for (const auto& entry : amounts) {
             const auto& amount = entry.second;
-            total = total + ExchangeRate::fixed(amount.currency(), currency).convert(amount);
+            total = total + ledger_.exchangeRates().rate(amount.currency(), currency).convert(amount);
         }
         return total.minorUnits();
     };
@@ -248,7 +252,7 @@ ExpenseSummary LedgerReadService::expenseSummary(core::model::Currency currency)
         for (const auto& entry : amounts) {
             const auto& amount = entry.second;
             addAmount(allAmounts, amount);
-            const auto rate = ExchangeRate::fixed(amount.currency(), currency);
+            const auto rate = ledger_.exchangeRates().rate(amount.currency(), currency);
 
             // Доля учитывает и расходы меньше минимальной единицы базовой валюты.
             weight += static_cast<long double>(amount.minorUnits())
@@ -335,15 +339,21 @@ OperationPage LedgerReadService::operations(
         if (!inserted) position->second = position->second + amount;
     };
 
-    std::vector<std::size_t> indices;
+    struct HistoryEntry { std::size_t operationIndex; bool incoming; };
+    std::vector<HistoryEntry> indices;
     indices.reserve(static_cast<std::size_t>(ledger_.operationCount()));
 
     for (qint64 i = 0; i < ledger_.operationCount(); ++i) {
         const auto& operation = ledger_.operationAt(static_cast<std::size_t>(i));
         const auto data = makeOperationData(operation);
         const bool transfer = data.type == OperationType::Transfer;
-        if (!filter.accountId.isNull()
-            && data.accountId != filter.accountId && data.toAccountId != filter.accountId) continue;
+        const auto matchesAccount = [&](const QUuid& id) {
+            return (filter.accountId.isNull() || id == filter.accountId)
+                && (filter.assetClass < 0 || ledger_.account(id).assetClass() == filter.assetClass);
+        };
+        const bool outgoing = matchesAccount(data.accountId);
+        const bool incoming = transfer && matchesAccount(data.toAccountId);
+        if (!outgoing && !incoming) continue;
         if (!filter.categoryId.isNull() && data.categoryId != filter.categoryId) continue;
         if (filter.type >= 0 && static_cast<int>(data.type) != filter.type) continue;
 
@@ -354,7 +364,8 @@ OperationPage LedgerReadService::operations(
             && !amountMatches(data.amountMinor, data.decimalPlaces)
             && !(transfer && amountMatches(data.receivedAmountMinor, data.receivedDecimalPlaces))) continue;
 
-        indices.push_back(static_cast<std::size_t>(i));
+        if (outgoing) indices.push_back({static_cast<std::size_t>(i), false});
+        if (incoming) indices.push_back({static_cast<std::size_t>(i), true});
         auto& amounts = dailyTotals[data.date];
         if (transfer) {
             if (filter.accountId.isNull()) continue;
@@ -372,15 +383,18 @@ OperationPage LedgerReadService::operations(
     }
 
     std::sort(indices.begin(), indices.end(),
-        [this](std::size_t leftIndex, std::size_t rightIndex) {
-            const auto& left = ledger_.operationAt(leftIndex);
-            const auto& right = ledger_.operationAt(rightIndex);
+        [this](const HistoryEntry& leftEntry, const HistoryEntry& rightEntry) {
+            const auto& left = ledger_.operationAt(leftEntry.operationIndex);
+            const auto& right = ledger_.operationAt(rightEntry.operationIndex);
             if (left.date() != right.date()) return left.date() > right.date();
-            return leftIndex > rightIndex;
+            if (leftEntry.operationIndex != rightEntry.operationIndex)
+                return leftEntry.operationIndex > rightEntry.operationIndex;
+            return leftEntry.incoming < rightEntry.incoming;
         });
 
     OperationPage page;
     page.currencyCode = toCurrencyCode(currency);
+    page.valuationCurrencyCode = baseCurrencyCode;
     page.decimalPlaces = currency.decimalPlaces();
     page.limit = limit;
     page.totalCount = static_cast<qint64>(indices.size());
@@ -390,15 +404,35 @@ OperationPage LedgerReadService::operations(
 
     QSet<QDate> includedDays;
     for (qint64 i = 0; i < count; ++i) {
-        const auto index = indices.at(static_cast<std::size_t>(page.offset + i));
-        auto data = makeOperationData(ledger_.operationAt(index));
+        const auto entry = indices.at(static_cast<std::size_t>(page.offset + i));
+        auto data = makeOperationData(ledger_.operationAt(entry.operationIndex));
+        data.incomingTransfer = entry.incoming;
         if (!includedDays.contains(data.date)) {
             auto total = Money::fromMinorUnits(0, currency);
+            bool available = true;
             for (const auto& [code, amount] : dailyTotals.at(data.date)) {
-                total = total + ExchangeRate::fixed(amount.currency(), currency).convert(amount);
+                if (!ledger_.exchangeRates().canConvert(amount.currency(), currency)) {
+                    available = false;
+                    break;
+                }
+                total = total + ledger_.exchangeRates().rate(amount.currency(), currency).convert(amount);
             }
-            page.days.push_back({data.date, total.minorUnits()});
+            page.days.push_back({data.date, total.minorUnits(), available});
             includedDays.insert(data.date);
+        }
+        const auto valuationCurrency = Currency::fromCode(baseCurrencyCode.toStdString());
+        data.valuationCurrencyCode = baseCurrencyCode;
+        data.valuationDecimalPlaces = valuationCurrency.decimalPlaces();
+        const auto value = [&](qint64 minor, const QString& code) -> std::optional<qint64> {
+            const auto source = Currency::fromCode(code.toStdString());
+            if (source == valuationCurrency
+                || !ledger_.exchangeRates().canConvert(source, valuationCurrency)) return std::nullopt;
+            return ledger_.exchangeRates().rate(source, valuationCurrency)
+                .convert(Money::fromMinorUnits(minor, source)).minorUnits();
+        };
+        data.valuationMinor = value(data.amountMinor, data.currencyCode);
+        if (data.type == OperationType::Transfer) {
+            data.receivedValuationMinor = value(data.receivedAmountMinor, data.receivedCurrencyCode);
         }
         page.items.push_back(std::move(data));
     }

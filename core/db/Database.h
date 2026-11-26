@@ -3,6 +3,9 @@
 #include "Account.h"
 #include "Category.h"
 #include "Operation.h"
+#include "ExchangeRates.h"
+#include "SavingsTerms.h"
+#include <QHash>
 
 #include <QString>
 #include <QUuid>
@@ -19,6 +22,14 @@ public:
 
     Database(const Database&) = delete;
     Database& operator=(const Database&) = delete;
+
+    [[nodiscard]] core::model::ExchangeRates loadExchangeRates(QDate notAfter) const;
+    void saveExchangeRates(const core::model::ExchangeRates& rates);
+    void beginTransaction();
+    void commitTransaction();
+    void rollbackTransaction() noexcept;
+    void saveSavingsTerms(const QUuid& id, const core::model::SavingsTerms& terms);
+    QHash<QUuid, core::model::SavingsTerms> loadSavingsTerms() const;
 
     void saveAccount(const core::model::Account& account);
     void saveCategory(const core::model::Category& category);
@@ -39,6 +50,7 @@ public:
 
 private:
     void createTables();
+    void migrateSavings();
 };
 
 } // namespace core::db

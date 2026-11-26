@@ -83,6 +83,7 @@ QUuid OperationService::transfer(
             sentAmountMinor,
             from.currency()
         ),
+        ledger_.exchangeRates().rate(from.currency(), to.currency()),
         description
     ));
 }
@@ -91,6 +92,10 @@ QUuid OperationService::update(const QUuid& id, int type,
     const QUuid& accountId, const QUuid& secondaryId,
     qint64 amountMinor, QDate date, const QString& description)
 {
+    for (qint64 i = 0; i < ledger_.operationCount(); ++i)
+        if (ledger_.operationAt(static_cast<std::size_t>(i)).id() == id
+            && ledger_.operationAt(static_cast<std::size_t>(i)).isSavingsInterest())
+            throw std::invalid_argument("Проценты рассчитываются автоматически и не редактируются вручную");
     const auto& account = ledger_.account(accountId);
     const auto amount = core::model::Money::fromMinorUnits(amountMinor, account.currency());
     core::model::Operation updated = [&]() {
@@ -98,8 +103,22 @@ QUuid OperationService::update(const QUuid& id, int type,
             id, date, account, ledger_.category(secondaryId), amount, description);
         if (type == 1) return core::model::Operation::expense(
             id, date, account, ledger_.category(secondaryId), amount, description);
-        if (type == 2) return core::model::Operation::transfer(
-            id, date, account, ledger_.account(secondaryId), amount, description);
+        if (type == 2) {
+            // Изменение даты/описания не должно менять уже проведённый обмен.
+            for (qint64 i = 0; i < ledger_.operationCount(); ++i) {
+                const auto& old = ledger_.operationAt(static_cast<std::size_t>(i));
+                if (old.id() != id) continue;
+                const auto* transfer = std::get_if<core::model::Operation::Transfer>(&old.details());
+                if (transfer && transfer->fromAccountId == accountId
+                    && transfer->toAccountId == secondaryId && transfer->sentAmount == amount) {
+                    return core::model::Operation{id, date, *transfer, description};
+                }
+                break;
+            }
+            const auto& receiver = ledger_.account(secondaryId);
+            return core::model::Operation::transfer(id, date, account, receiver, amount,
+                ledger_.exchangeRates().rate(account.currency(), receiver.currency()), description);
+        }
         throw std::invalid_argument("Invalid operation type");
     }();
 
@@ -112,6 +131,10 @@ QUuid OperationService::update(const QUuid& id, int type,
 
 QUuid OperationService::remove(const QUuid& id)
 {
+    for (qint64 i = 0; i < ledger_.operationCount(); ++i)
+        if (ledger_.operationAt(static_cast<std::size_t>(i)).id() == id
+            && ledger_.operationAt(static_cast<std::size_t>(i)).isSavingsInterest())
+            throw std::invalid_argument("Автоматические проценты нельзя удалить вручную");
     auto candidate = ledger_;
 
     candidate.removeOperation(id);

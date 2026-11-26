@@ -22,14 +22,16 @@ Basic.ItemDelegate {
     required property string historyTitle
     required property string historySubtitle
     required property string historyAmountText
+    required property string historyValuationText
+    required property string historySecondaryValuationText
     required property string historySecondaryAmountText
+    required property bool automaticInterest
     property bool busy: false
 
     readonly property color amountColor: row.type === 0 ? MobileTheme.historyIncome
         : row.type === 1 ? MobileTheme.historyExpense : MobileTheme.historyTransfer
     readonly property string summary: row.type === 2
-        ? row.accountText + " " + row.secondaryAccountText
-          + " · " + row.primaryAmountText + " / " + row.secondaryAmountText
+        ? row.accountText + " " + row.secondaryAccountText + " · " + row.primaryAmountText
         : row.accountText + " · " + row.categoryText + " · " + row.primaryAmountText
 
     signal actionsRequested(var data)
@@ -38,7 +40,7 @@ Basic.ItemDelegate {
     topPadding: 10
     bottomPadding: 10
     implicitHeight: Math.max(66, implicitContentHeight + topPadding + bottomPadding)
-    enabled: !busy
+    enabled: !busy && !automaticInterest
     Accessible.name: row.dateText + ", " + summary
         + (row.descriptionText.length ? ", " + row.descriptionText : "")
 
@@ -81,6 +83,8 @@ Basic.ItemDelegate {
                 Layout.fillWidth: true
                 visible: text.length > 0
                 text: row.historySubtitle
+                wrapMode: row.type === 2 ? Text.Wrap : Text.NoWrap
+                maximumLineCount: row.type === 2 ? 3 : 1
                 font.pixelSize: 12
                 color: MobileTheme.muted
             }
@@ -88,7 +92,8 @@ Basic.ItemDelegate {
 
         ColumnLayout {
             Layout.maximumWidth: Math.min(160, row.width * 0.43)
-            Layout.minimumWidth: 0
+            Layout.preferredWidth: Math.min(160, row.width * 0.43)
+            Layout.minimumWidth: Math.min(110, row.width * 0.38)
             spacing: 5
 
             MobileEditorialText {
@@ -105,6 +110,18 @@ Basic.ItemDelegate {
             MobileEditorialText {
                 Layout.fillWidth: true
                 visible: text.length > 0
+                text: row.historyValuationText
+                font.family: MobileTheme.mono
+                font.pixelSize: 11
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: 10
+                horizontalAlignment: Text.AlignRight
+                color: Qt.tint(row.amountColor, "#6659616a")
+            }
+
+            MobileEditorialText {
+                Layout.fillWidth: true
+                visible: text.length > 0
                 text: row.historySecondaryAmountText
                 font.family: MobileTheme.mono
                 font.pixelSize: 12
@@ -112,6 +129,18 @@ Basic.ItemDelegate {
                 minimumPixelSize: 11
                 horizontalAlignment: Text.AlignRight
                 color: row.amountColor
+            }
+
+            MobileEditorialText {
+                Layout.fillWidth: true
+                visible: text.length > 0
+                text: row.historySecondaryValuationText
+                font.family: MobileTheme.mono
+                font.pixelSize: 11
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: 10
+                horizontalAlignment: Text.AlignRight
+                color: Qt.tint(row.amountColor, "#6659616a")
             }
         }
     }

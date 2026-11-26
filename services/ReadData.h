@@ -2,6 +2,7 @@
 
 #include "Account.h"
 #include "Category.h"
+#include "SavingsTerms.h"
 
 #include <QDate>
 #include <QMetaType>
@@ -10,6 +11,7 @@
 #include <QtTypes>
 
 #include <vector>
+#include <optional>
 
 namespace services {
 
@@ -30,6 +32,8 @@ struct AccountData
     qint64 debtMinor = 0;
     qint64 availableBalanceMinor = 0;
     bool includeDebtInTotal = true;
+    int assetClass = 0;
+    std::optional<core::model::SavingsTerms> savings;
 };
 
 struct CategoryData
@@ -76,6 +80,15 @@ struct OperationData
     int receivedDecimalPlaces = 0;
 
     QString description;
+    bool automaticInterest = false;
+    // Сторона строки истории; исходные реквизиты перевода сохраняются для редактирования.
+    bool incomingTransfer = false;
+
+    // Оценка по текущему сохранённому курсу, отдельно от проведённых сумм.
+    QString valuationCurrencyCode;
+    int valuationDecimalPlaces = 0;
+    std::optional<qint64> valuationMinor;
+    std::optional<qint64> receivedValuationMinor;
 };
 
 using AccountList = std::vector<AccountData>;
@@ -88,12 +101,14 @@ struct OperationFilter
     QUuid categoryId;
     QString searchText;
     int type = -1;
+    int assetClass = -1;
 };
 
 struct OperationDayData
 {
     QDate date;
     qint64 totalMinor = 0;
+    bool available = true;
 };
 
 struct ExpenseCategoryData
@@ -117,6 +132,7 @@ struct OperationPage
     std::vector<OperationDayData> days;
     QString currencyCode;
     int decimalPlaces = 0;
+    QString valuationCurrencyCode;
 
     qint64 offset = 0;
     qint64 limit = 0;

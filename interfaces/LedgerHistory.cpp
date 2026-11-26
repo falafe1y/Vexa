@@ -2,6 +2,8 @@
 
 #include "LedgerPresentation.h"
 
+#include <algorithm>
+
 namespace interfaces {
 
 QString LedgerInterface::historyAccountId() const
@@ -55,6 +57,7 @@ void LedgerInterface::setHistoryOperationType(int type)
 void LedgerInterface::filterHistory(const QString& accountId, const QString& categoryId)
 {
     historyFilter_ = {};
+    historyFilter_.assetClass = selectedAsset_;
     historyFilter_.accountId = QUuid{accountId};
     if (!accountDecimalPlaces_.contains(historyFilter_.accountId)) {
         historyFilter_.accountId = QUuid{};
@@ -72,6 +75,7 @@ void LedgerInterface::resetHistoryFilters()
 void LedgerInterface::historyFilterUpdated()
 {
     historyFailed_ = false;
+    historyReloadLimit_ = 0;
     reloadHistory();
     emit historyFilterChanged();
     emit historyCategoryNameChanged();
@@ -108,6 +112,13 @@ void LedgerInterface::reloadHistory()
     requestHistoryPage();
 }
 
+void LedgerInterface::reloadHistoryKeepingRows()
+{
+    historyReloadLimit_ = std::max({historyPageSize_, historyNextOffset_, historyReloadLimit_,
+                                    static_cast<qint64>(history_.count())});
+    reloadHistory();
+}
+
 void LedgerInterface::loadMoreHistory()
 {
     if (ready_ && !historyLoading_ && historyHasMore_) requestHistoryPage();
@@ -118,13 +129,15 @@ void LedgerInterface::requestHistoryPage()
     historyLoading_ = true;
     historyFailed_ = false;
     emit historyStateChanged();
-    service_.requestOperations(historyNextOffset_, historyPageSize_,
+    service_.requestOperations(historyNextOffset_,
+        historyReplace_ ? std::max(historyPageSize_, historyReloadLimit_) : historyPageSize_,
         historyVersion_, historyFilter_, totalCurrencyCode_);
 }
 
 void LedgerInterface::acceptHistoryPage(const services::OperationPage& page)
 {
     if (!historyLoading_) return;
+    if (page.valuationCurrencyCode != totalCurrencyCode_) historyReloadPending_ = true;
     if (historyReloadPending_) {
         historyLoading_ = false;
         historyReloadPending_ = false;
@@ -138,7 +151,10 @@ void LedgerInterface::acceptHistoryPage(const services::OperationPage& page)
         rows.push_back(presentation::operationRow(operation, historyFilter_.accountId));
     }
     const bool replace = historyReplace_ || page.resetRequired;
-    if (replace) historyDays_.clear();
+    if (replace) {
+        historyReloadLimit_ = 0;
+        historyDays_.clear();
+    }
     for (const auto& day : page.days) {
         historyDays_.insert(day.date.toString(presentation::operationDateFormat),
             presentation::operationDayRow(day, page.decimalPlaces, page.currencyCode));

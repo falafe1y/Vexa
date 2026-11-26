@@ -6,6 +6,7 @@ import QtQuick.Layouts
 ColumnLayout {
     id: summary
 
+    required property var ledger
     required property string totalText
     property bool compact: false
 
@@ -65,6 +66,8 @@ ColumnLayout {
                     required property int index
                     required property string modelData
                     readonly property bool fiat: index === 0
+                    readonly property bool available: index !== 1
+                    readonly property bool selected: available && summary.ledger.selectedAsset === (fiat ? 0 : 1)
 
                     Layout.minimumWidth: 0
                     Layout.maximumWidth: implicitWidth
@@ -75,13 +78,13 @@ ColumnLayout {
                     topPadding: 9
                     bottomPadding: 10
                     text: modelData
-                    Accessible.name: fiat ? text : text + ", в разработке"
-                    Accessible.selected: fiat
+                    Accessible.name: available ? text : text + ", в разработке"
+                    Accessible.selected: selected
 
                     contentItem: MobileEditorialText {
                         text: asset.text
                         font.pixelSize: summary.width < 348 ? 13 : 14
-                        color: asset.fiat ? MobileTheme.ink : MobileTheme.muted
+                        color: asset.selected ? MobileTheme.ink : MobileTheme.muted
                         elide: Text.ElideNone
                         fontSizeMode: Text.HorizontalFit
                         minimumPixelSize: 10
@@ -97,15 +100,16 @@ ColumnLayout {
                             anchors.right: parent.right
                             anchors.bottom: parent.bottom
                             height: 2
-                            visible: asset.fiat
+                            visible: asset.selected
                             color: MobileTheme.accent
                         }
                     }
 
                     onClicked: {
-                        if (fiat)
+                        if (available) {
+                            summary.ledger.selectedAsset = fiat ? 0 : 1
                             summary.accountsRequested()
-                        else
+                        } else
                             summary.assetRequested(text)
                     }
                 }

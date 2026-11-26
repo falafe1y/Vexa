@@ -3,12 +3,17 @@
 #include "SettingsService.h"
 #include "UpdateService.h"
 #include "UpdateInterface.h"
+#include "ExchangeRateService.h"
+#include "SavingsClock.h"
 
 #include <QDebug>
 #include <QDir>
 #include <QGuiApplication>
 #include <QFontDatabase>
 #include <QIcon>
+#ifdef Q_OS_ANDROID
+#include "ui/android/AndroidUi.h"
+#endif
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QStandardPaths>
@@ -21,6 +26,7 @@
 #endif
 
 #include <exception>
+#include <memory>
 
 int main(int argc, char* argv[])
 {
@@ -80,38 +86,66 @@ int main(int argc, char* argv[])
             }
             );
 
+        services::ExchangeRateService exchangeRates{service};
+        services::SavingsClock savingsClock{service};
         services::SettingsService settings;
         interfaces::LedgerInterface ledgerInterface{service, settings};
         services::UpdateService updateService;
         interfaces::UpdateInterface updateInterface{updateService};
 
-        QQmlApplicationEngine engine;
-        QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
-            &app, [] { QCoreApplication::exit(-1); }, Qt::QueuedConnection);
-
-        engine.rootContext()->setContextProperty(
-            QStringLiteral("appVersion"),
-            QCoreApplication::applicationVersion()
-        );
-
-        engine.setInitialProperties({
-            {QStringLiteral("ledger"),
-             QVariant::fromValue(static_cast<QObject*>(&ledgerInterface))},
-            {QStringLiteral("updates"),
-             QVariant::fromValue(static_cast<QObject*>(&updateInterface))}
-        });
-        QString entryType = QStringLiteral(VEXA_UI_ENTRY_TYPE);
+#ifdef Q_OS_ANDROID
+        std::unique_ptr<mobile::AndroidUi> androidUi;
+        bool nativePhone = true;
 #ifdef VEXA_AUTO_TABLET_UI
         if (const auto* screen = QGuiApplication::primaryScreen()) {
             const auto size = screen->size();
-            constexpr int tabletMinimumSide = 600;
-            if (std::min(size.width(), size.height()) >= tabletMinimumSide)
-                entryType = QStringLiteral("TabletMainView");
+            nativePhone = std::min(size.width(), size.height()) < 600;
         }
 #endif
-        engine.loadFromModule("UI", entryType);
+#ifdef VEXA_NATIVE_FORCE_TABLET
+        nativePhone = false;
+#endif
+        if (nativePhone) {
+            androidUi = std::make_unique<mobile::AndroidUi>(ledgerInterface, updateInterface);
+            androidUi->start();
+        }
+#endif
+        std::unique_ptr<QQmlApplicationEngine> engine;
+        const auto loadQml = [&] {
+            engine = std::make_unique<QQmlApplicationEngine>();
+            auto& qml = *engine;
+            QObject::connect(&qml, &QQmlApplicationEngine::objectCreationFailed,
+                &app, [] { QCoreApplication::exit(-1); }, Qt::QueuedConnection);
 
-        if (engine.rootObjects().isEmpty()) return 1;
+            qml.rootContext()->setContextProperty(
+                QStringLiteral("appVersion"),
+                QCoreApplication::applicationVersion()
+            );
+
+            qml.setInitialProperties({
+                {QStringLiteral("ledger"),
+                 QVariant::fromValue(static_cast<QObject*>(&ledgerInterface))},
+                {QStringLiteral("updates"),
+                 QVariant::fromValue(static_cast<QObject*>(&updateInterface))}
+            });
+            QString entryType = QStringLiteral(VEXA_UI_ENTRY_TYPE);
+#ifdef VEXA_AUTO_TABLET_UI
+            if (const auto* screen = QGuiApplication::primaryScreen()) {
+                const auto size = screen->size();
+                constexpr int tabletMinimumSide = 600;
+                if (std::min(size.width(), size.height()) >= tabletMinimumSide)
+                    entryType = QStringLiteral("TabletMainView");
+            }
+#endif
+            qml.loadFromModule("UI", entryType);
+
+            return !qml.rootObjects().isEmpty();
+        };
+#ifdef Q_OS_ANDROID
+        if (!nativePhone && !loadQml()) return 1;
+#else
+        if (!loadQml()) return 1;
+#endif
 
         qDebug() << "Файл БД:" << filePath;
         service.open(filePath);

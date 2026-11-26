@@ -143,6 +143,7 @@ ColumnLayout {
                 }
 
                 TabletAssetSummary {
+            ledger: page.ledger
                     Layout.fillWidth: true
                     Layout.topMargin: page.landscape ? 0 : 12
                     landscape: page.landscape

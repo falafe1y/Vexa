@@ -5,6 +5,7 @@ import QtQuick.Layouts
 Item {
     id: summary
 
+    required property var ledger
     required property bool landscape
     required property string totalText
     required property string accountsCaption
@@ -42,6 +43,16 @@ Item {
         height: summary.landscape ? summary.height
             : total ? summary.portraitTotalHeight : summary.portraitTileHeight
         radius: summary.landscape ? 0 : total ? 8 : 6
+        TapHandler {
+            enabled: !tile.total && !tile.unavailable
+            onTapped: summary.ledger.selectedAsset = tile.landscapeIndex === 3 ? 1 : 0
+        }
+        Rectangle {
+            anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+            height: 2; color: MobileTheme.accent
+            visible: !tile.total && !tile.unavailable
+                && summary.ledger.selectedAsset === (tile.landscapeIndex === 3 ? 1 : 0)
+        }
         color: total ? MobileTheme.ink
             : summary.landscape ? "transparent"
             : unavailable ? MobileTheme.soft : MobileTheme.sidebar
@@ -119,16 +130,16 @@ Item {
         landscapeIndex: 1
         portraitIndex: 0
         label: "ФИАТ"
-        value: summary.totalText
-        note: summary.landscape ? summary.accountsCaption : "В базовой валюте"
+        value: summary.ledger.fiatBalanceText
+        note: summary.ledger.fiatAccountsCaption
     }
 
     AssetTile {
         landscapeIndex: 3
         portraitIndex: 1
         label: "ИНВЕСТИЦИИ"
-        unavailable: true
-        note: "В разработке"
+        value: summary.ledger.investmentBalanceText
+        note: summary.ledger.investmentAccountsCaption
     }
 
     AssetTile {

@@ -2,6 +2,7 @@ add_library(interfaces STATIC
     LedgerInterface.h
     LedgerInterface.cpp
     LedgerHistory.cpp
+    LedgerAssets.cpp
     LedgerInterfaceCommands.cpp
     LedgerPresentation.h
     LedgerPresentation.cpp

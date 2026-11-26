@@ -39,12 +39,16 @@ Operation::Operation(
     QUuid id,
     QDate date,
     Details details,
-    QString description)
+    QString description, bool savingsInterest)
     : id_(id),
     date_(date),
     details_(std::move(details)),
-    description_(std::move(description))
+    description_(std::move(description)),
+    savingsInterest_(savingsInterest)
 {
+    if (savingsInterest_ && !std::holds_alternative<Income>(details_))
+        throw std::invalid_argument("Проценты должны быть доходной операцией");
+
     if (id_.isNull()) {
         throw std::invalid_argument(
             "Operation ID must not be null"
@@ -149,6 +153,7 @@ Operation Operation::transfer(QUuid id,
                               const Account& from,
                               const Account& to,
                               Money amount,
+                              const ExchangeRate& rate,
                               QString description)
 {
     if (from.id() == to.id()) {
@@ -167,8 +172,11 @@ Operation Operation::transfer(QUuid id,
         throw std::invalid_argument("Transfer amount must match the source currency");
     }
 
-    const auto rate = ExchangeRate::fixed(from.currency(), to.currency());
     const auto receivedAmount = rate.convert(amount);
+
+    if (receivedAmount.currency() != to.currency()) {
+        throw std::invalid_argument("Exchange rate does not match the receiver currency");
+    }
 
     if (receivedAmount.minorUnits() == 0) {
         throw std::invalid_argument("Transfer amount rounds to zero");

@@ -19,7 +19,7 @@ ColumnLayout {
         Layout.leftMargin: MobileTheme.pagePadding
         Layout.rightMargin: MobileTheme.pagePadding
         documentStyle: true
-        text: "Счета"
+        text: "Счета / " + page.ledger.selectedAssetName
     }
 
     ListView {
@@ -32,7 +32,7 @@ ColumnLayout {
         clip: true
         reuseItems: true
         boundsBehavior: Flickable.StopAtBounds
-        model: page.ledger.accountsModel
+        model: page.ledger.visibleAccountsModel
 
         Basic.ScrollIndicator.vertical: Basic.ScrollIndicator {}
 

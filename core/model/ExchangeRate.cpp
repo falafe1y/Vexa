@@ -8,58 +8,6 @@
 
 namespace core::model {
 
-namespace {
-
-qint64 unitPriceInRubKopecks(Currency currency)
-{
-    struct Quote
-    {
-        std::string_view code;
-        qint64 kopecks;
-    };
-
-    static constexpr Quote quotes[] = {
-                                        {"RUB", 100},
-                                        {"USD", 9000},
-                                        {"EUR", 10000},
-                                        {"CNY", 1200},
-                                        };
-
-    for (const auto& quote : quotes) {
-        if (quote.code == currency.code()) {
-            return quote.kopecks;
-        }
-    }
-
-    throw std::invalid_argument("No fixed exchange rate for this currency");
-}
-
-qint64 minorUnitsPerUnit(Currency currency)
-{
-    qint64 units = 1;
-
-    for (int i = 0; i < currency.decimalPlaces(); ++i) {
-        units *= 10;
-    }
-
-    return units;
-}
-
-} // namespace
-
-ExchangeRate ExchangeRate::fixed(Currency from, Currency to)
-{
-    if (from == to) {
-        return ExchangeRate{from, to, 1, 1};
-    }
-
-    const qint64 numerator = unitPriceInRubKopecks(from) * minorUnitsPerUnit(to);
-    const qint64 denominator = unitPriceInRubKopecks(to) * minorUnitsPerUnit(from);
-    const qint64 divisor = std::gcd(numerator, denominator);
-
-    return ExchangeRate{from, to, numerator / divisor, denominator / divisor};
-}
-
 Money ExchangeRate::convert(Money amount) const
 {
     if (amount.currency() != from_) {

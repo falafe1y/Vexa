@@ -7,12 +7,13 @@ MobileFormDialog {
 
     required property var ledger
     property var editData: null
+    readonly property bool savingsMode: editData ? editData.type === 3 : ledger.selectedAsset === 1
     title: editData ? "Редактировать счёт" : "Новый счёт"
     busy: ledger.commandPending
     onClosed: editData = null
 
     function openForEdit(data) {
-        editData = data
+        editData = ledger.accountDetails(data.id)
         open()
     }
     onOpened: {
@@ -23,13 +24,18 @@ MobileFormDialog {
     onAboutToShow: {
         errorText = ""
         nameField.text = editData ? editData.name : ""
-        typeBox.currentIndex = editData ? typeBox.indexOfValue(editData.type) : 0
+        typeBox.currentIndex = savingsMode ? 0 : editData ? typeBox.indexOfValue(editData.type) : 0
         currencyBox.currentIndex = editData
             ? ledger.currencyCodes.indexOf(editData.currencyCode)
             : ledger.baseCurrencyIndex
         openingField.text = editData ? editData.openingInput : "0"
         limitField.text = editData ? editData.limitInput : "0"
         includeDebtCheck.checked = editData?.includeDebtInTotal ?? true
+        savingsFields.rateText = editData?.annualRateInput ?? ""
+        savingsFields.payout = editData?.savingsPayout ?? 0
+        savingsFields.basis = editData?.savingsBasis ?? 0
+        savingsFields.startText = editData?.savingsStartDate || ledger.savingsTodayText()
+        savingsFields.paymentDay = editData?.savingsPaymentDay ?? ledger.savingsPaymentDay()
     }
 
     Connections {
@@ -72,12 +78,13 @@ MobileFormDialog {
 
                 MobileSelectField {
                     id: typeBox
+                    enabled: !(dialog.editData && dialog.savingsMode)
                     Layout.fillWidth: true
                     underlined: dialog.sheetStyle
                     Accessible.name: "Тип счёта"
                     textRole: "text"
                     valueRole: "value"
-                    model: [
+                    model: dialog.savingsMode ? [{text: "Накопительный счёт", value: 3}] : [
                         {text: "Наличные", value: 0},
                         {text: "Дебетовая карта", value: 1},
                         {text: "Кредитная карта", value: 2}
@@ -94,6 +101,7 @@ MobileFormDialog {
 
                 MobileSelectField {
                     id: currencyBox
+                    enabled: !(dialog.editData && dialog.savingsMode)
                     Layout.fillWidth: true
                     underlined: dialog.sheetStyle
                     Accessible.name: "Валюта"
@@ -109,7 +117,7 @@ MobileFormDialog {
             wrapMode: Text.WordWrap
             text: typeBox.currentValue === 2
                 ? "Доступный остаток по кредитке"
-                : "Начальный остаток"
+                : dialog.savingsMode ? "Сумма" : "Начальный остаток"
         }
         MobileAmountField {
             id: openingField
@@ -117,6 +125,20 @@ MobileFormDialog {
             underlined: dialog.sheetStyle
             Accessible.name: openingLabel.text
             placeholderText: "0,00"
+        }
+        SavingsFields {
+            id: savingsFields
+            Layout.fillWidth: true
+            visible: dialog.savingsMode
+            theme: MobileTheme
+            editing: dialog.editData !== null
+            dateFieldComponent: Component {
+                MobileDateField {
+                    calendarTitle: "Начало расчёта"
+                    todayText: dialog.ledger.savingsTodayText()
+                    Accessible.name: "Дата начала расчёта, " + text
+                }
+            }
         }
         MobileEditorialText {
             Layout.fillWidth: true
@@ -159,6 +181,17 @@ MobileFormDialog {
         onCancelled: dialog.close()
         onSubmitted: {
             dialog.errorText = ""
+            if (dialog.savingsMode) {
+                if (dialog.editData)
+                    dialog.ledger.updateSavingsAccount(dialog.editData.id, nameField.text, currencyBox.currentText,
+                        openingField.normalizedText || "0", savingsFields.rateText, savingsFields.payout,
+                        savingsFields.basis, savingsFields.startText, savingsFields.paymentDay)
+                else
+                    dialog.ledger.createSavingsAccount(nameField.text, currencyBox.currentText,
+                        openingField.normalizedText || "0", savingsFields.rateText, savingsFields.payout,
+                        savingsFields.basis, savingsFields.startText, savingsFields.paymentDay)
+                return
+            }
             if (dialog.editData) {
                 dialog.ledger.updateAccount(dialog.editData.id, nameField.text,
                     typeBox.currentValue, currencyBox.currentText,
