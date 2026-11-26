@@ -345,7 +345,7 @@ final class NativeForms {
             ? " " + d.optString("secondaryAccountText")
             : " · " + d.optString("categoryText"))
         + " · "
-        + d.optString("primaryAmountText");
+        + NativeApp.amountText(d.optString("primaryAmountText"));
   }
 
   void recordMenu(View anchor, JSONObject row, boolean category) {

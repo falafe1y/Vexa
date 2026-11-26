@@ -25,6 +25,7 @@ public final class NativeApp {
   private static NativeApp current;
   private static final JSONObject STATE = new JSONObject();
   private static boolean started;
+  private static boolean amountsHidden;
   private static long sequence;
   final Activity activity;
   final FrameLayout root;
@@ -144,6 +145,20 @@ public final class NativeApp {
     }
     JSONObject result = message.optJSONObject("result");
     if (result != null && current != null) current.forms.result(result);
+  }
+
+  static boolean amountsHidden() {
+    return amountsHidden;
+  }
+
+  static String amountText(String value) {
+    return amountsHidden && !value.isEmpty() ? "******" : value;
+  }
+
+  static void toggleAmounts() {
+    amountsHidden = !amountsHidden;
+    if (current != null)
+      current.screens.update(data("amountsHidden", amountsHidden));
   }
 
   static JSONObject state() {

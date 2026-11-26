@@ -25,6 +25,7 @@ final class NativeScreens {
   private final TextView[] tabs = new TextView[5];
   private final NativeTheme.Icon[] icons = new NativeTheme.Icon[5];
   private int selected;
+  private boolean pendingInvestmentAccount;
   private String navState = "";
 
   NativeScreens(NativeApp app) {
@@ -120,6 +121,7 @@ final class NativeScreens {
   void show(int index) {
     if (app.forms != null) app.forms.hideKeyboard();
     selected = index;
+    if (index != 0) pendingInvestmentAccount = false;
     if (built[index] == null) {
       built[index] = new Page(index);
       pages.addView(built[index].view, new FrameLayout.LayoutParams(-1, -1));
@@ -140,6 +142,31 @@ final class NativeScreens {
   void update(JSONObject changes) {
     for (Page p : built) if (p != null) p.update(changes);
     updateNavigation();
+    openInvestmentAccountIfNeeded();
+  }
+
+  void selectAsset(int tab, boolean fromDashboard) {
+    pendingInvestmentAccount = false;
+    if (tab == 1) {
+      app.forms.information("Криптовалюта", "В разработке");
+      return;
+    }
+    int asset = tab == 0 ? 0 : 1;
+    pendingInvestmentAccount = fromDashboard && asset == 1;
+    NativeApp.send("asset", "value", asset);
+    if (fromDashboard) show(0);
+    openInvestmentAccountIfNeeded();
+  }
+
+  private void openInvestmentAccountIfNeeded() {
+    if (!pendingInvestmentAccount
+        || selected != 0
+        || !NativeApp.flag("ready")
+        || NativeApp.flag("commandPending")
+        || NativeApp.state().optInt("selectedAsset") != 1) return;
+    pendingInvestmentAccount = false;
+    if (NativeApp.array("visibleAccountsModel").length() == 0)
+      app.forms.account(null);
   }
 
   void updateNavigation() {
@@ -213,6 +240,7 @@ final class NativeScreens {
     final LinearLayout view;
     NativeList history, strip, accounts, income, expense, legend;
     TextView total,
+        amountsToggle,
         title,
         categoryCaption,
         summary,
@@ -258,32 +286,14 @@ final class NativeScreens {
         total.setLetterSpacing(-1.2f / (compact ? 32 : 44));
         androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
             total, 17, compact ? 32 : 44, 1, android.util.TypedValue.COMPLEX_UNIT_DIP);
-        NativeTheme.add(top, total, compact ? 44 : 56);
+        LinearLayout totalRow = NativeTheme.row(c);
+        totalRow.addView(total, new LinearLayout.LayoutParams(0, -1, 1));
+        amountsToggle = NativeTheme.button(c, "", NativeApp::toggleAmounts);
+        totalRow.addView(
+            amountsToggle, NativeTheme.lp(NativeTheme.dp(c, 44), -1));
+        NativeTheme.add(top, totalRow, compact ? 44 : 56);
         NativeTheme.gap(top, compact ? 10 : 17);
-        LinearLayout assets = NativeTheme.row(c);
-        NativeTheme.add(top, assets, 36);
-        assetTabs = new TextView[3];
-        String[] names = {"Фиат", "Криптовалюта", "Инвестиции"};
-        for (int i = 0; i < 3; i++) {
-          final int n = i;
-          assetTabs[i] =
-              NativeTheme.button(
-                  c,
-                  names[i],
-                  () -> {
-                    if (n == 1) app.forms.information("Криптовалюта", "В разработке");
-                    else {
-                      NativeApp.send("asset", "value", n == 0 ? 0 : 1);
-                      show(2);
-                    }
-                  });
-          NativeTheme.tab(assetTabs[i]);
-          assetTabs[i].setPadding(0, 0, 0, 0);
-          LinearLayout.LayoutParams tab = new LinearLayout.LayoutParams(-2, -1);
-          if (i > 0) tab.leftMargin = NativeTheme.dp(c, 18);
-          assets.addView(assetTabs[i], tab);
-        }
-        assets.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
+        assetSelector(c, top, true);
         NativeTheme.line(top, NativeTheme.LINE);
         NativeTheme.gap(top, compact ? 8 : 18);
         LinearLayout accountTitle = NativeTheme.row(c);
@@ -426,8 +436,33 @@ final class NativeScreens {
           };
     }
 
+    void assetSelector(Context c, LinearLayout parent, boolean fromDashboard) {
+      LinearLayout assets = NativeTheme.row(c);
+      NativeTheme.add(parent, assets, 36);
+      assetTabs = new TextView[3];
+      String[] names = {"Фиат", "Криптовалюта", "Инвестиции"};
+      for (int i = 0; i < names.length; i++) {
+        final int tabIndex = i;
+        assetTabs[i] =
+            NativeTheme.button(
+                c, names[i], () -> selectAsset(tabIndex, fromDashboard));
+        NativeTheme.tab(assetTabs[i]);
+        assetTabs[i].setPadding(0, 0, 0, 0);
+        LinearLayout.LayoutParams tab = new LinearLayout.LayoutParams(-2, -1);
+        if (i > 0) tab.leftMargin = NativeTheme.dp(c, 18);
+        assets.addView(assetTabs[i], tab);
+      }
+      assets.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
+    }
+
     void accounts(Context c) {
       title = heading(view, "Счета / " + NativeApp.string("selectedAssetName"), true);
+      LinearLayout selector = NativeTheme.column(c);
+      NativeTheme.horizontalPadding(selector, 16);
+      NativeTheme.gap(selector, 8);
+      assetSelector(c, selector, false);
+      NativeTheme.line(selector, NativeTheme.LINE);
+      NativeTheme.add(view, selector, -2);
       accounts = new NativeList(c, false);
       NativeTheme.horizontalPadding(accounts, 16);
       view.addView(accounts, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -550,12 +585,31 @@ final class NativeScreens {
     }
 
     void update(JSONObject changes) {
-      if (total != null) NativeTheme.set(total, NativeApp.string("totalBalanceText"));
+      if (total != null)
+        NativeTheme.set(total, NativeApp.amountText(NativeApp.string("totalBalanceText")));
+      if (amountsToggle != null
+          && (changes.has("amountsHidden")
+              || amountsToggle.getCompoundDrawables()[0] == null)) {
+        boolean hidden = NativeApp.amountsHidden();
+        String path = "M2 12Q12 2 22 12Q12 22 2 12Z M15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12";
+        if (hidden) path += " M3 3L21 21";
+        amountsToggle.setCompoundDrawables(
+            NativeTheme.iconDrawable(app.activity, path, NativeTheme.INK, 24),
+            null, null, null);
+        amountsToggle.setSelected(hidden);
+        amountsToggle.setContentDescription(hidden ? "Показать суммы" : "Скрыть суммы");
+      }
+      if (changes.has("amountsHidden")) {
+        for (NativeList list : new NativeList[] {history, strip, accounts, legend})
+          if (list != null) list.refreshAmounts();
+      }
       if (assetTabs != null)
         for (int i = 0; i < 3; i++) {
           boolean on = i != 1 && (i == 0 ? 0 : 1) == NativeApp.state().optInt("selectedAsset");
           assetTabs[i].setTextColor(on ? NativeTheme.INK : NativeTheme.MUTED);
           assetTabs[i].setSelected(on);
+          assetTabs[i].setEnabled(
+              NativeApp.flag("ready") && !NativeApp.flag("commandPending"));
         }
       if (title != null)
         NativeTheme.set(
@@ -667,11 +721,13 @@ final class NativeScreens {
             incomeCount, String.valueOf(NativeApp.array("incomeCategoriesModel").length()));
       }
       if (legend != null
-          && has(changes, "expenseSummaryModel", "expenseTotalText", "expenseSummaryCaption")) {
+          && has(changes, "expenseSummaryModel", "expenseTotalText", "expenseSummaryCaption",
+              "amountsHidden")) {
         JSONArray data = NativeApp.array("expenseSummaryModel");
         chart.set(data);
         chart.setVisibility(data.length() > 0 ? View.VISIBLE : View.GONE);
-        NativeTheme.set(summary, "Всего " + NativeApp.string("expenseTotalText"));
+        NativeTheme.set(
+            summary, "Всего " + NativeApp.amountText(NativeApp.string("expenseTotalText")));
         summary.setVisibility(data.length() > 0 ? View.VISIBLE : View.GONE);
         NativeTheme.set(summaryCaption, NativeApp.string("expenseSummaryCaption"));
         summaryCaption.setVisibility(data.length() == 0 ? View.VISIBLE : View.GONE);

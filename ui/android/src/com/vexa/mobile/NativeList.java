@@ -84,6 +84,10 @@ final class NativeList extends RecyclerView {
     rows.submitList(values, () -> post(this::checkEnd));
   }
 
+  void refreshAmounts() {
+    rows.notifyItemRangeChanged(0, rows.getItemCount(), "amountsHidden");
+  }
+
   void enabled(boolean value) {
     interactive = value;
     for (int i = 0; i < getChildCount(); i++) {
@@ -336,7 +340,7 @@ final class NativeList extends RecyclerView {
           "historySecondaryValuationText"
         };
         for (int i = 0; i < 4; i++) {
-          set(i + 2, d.optString(keys[i]));
+          set(i + 2, NativeApp.amountText(d.optString(keys[i])));
           t[i + 2].setTextColor(i % 2 == 0 ? color : NativeTheme.MUTED);
         }
         box.setContentDescription(
@@ -346,13 +350,13 @@ final class NativeList extends RecyclerView {
                 + ", "
                 + d.optString("historyTitle")
                 + ", "
-                + d.optString("primaryAmountText")
+                + NativeApp.amountText(d.optString("primaryAmountText"))
                 + ", "
                 + d.optString("descriptionText"));
       } else if (kind == DAY) {
         set(0, d.optString("dayText"));
         set(1, d.optString("monthText"));
-        set(2, d.optString("totalText"));
+        set(2, NativeApp.amountText(d.optString("totalText")));
         t[2].setTextColor(
             d.optBoolean("negative")
                 ? NativeTheme.EXPENSE
@@ -360,24 +364,24 @@ final class NativeList extends RecyclerView {
       } else if (kind == ACCOUNT) {
         set(0, d.optString("name"));
         set(1, d.optString("typeText") + " · " + d.optString("currencyCode"));
-        set(2, d.optString("primaryText"));
+        set(2, NativeApp.amountText(d.optString("primaryText")));
         boolean credit = d.optBoolean("isCreditCard");
         set(3, credit ? d.optString("primaryLabel") : "");
-        set(4, credit ? "Лимит: " + d.optString("creditLimitText") : "");
-        set(5, credit ? "Долг: " + d.optString("debtText") : "");
+        set(4, credit ? "Лимит: " + NativeApp.amountText(d.optString("creditLimitText")) : "");
+        set(5, credit ? "Долг: " + NativeApp.amountText(d.optString("debtText")) : "");
       } else if (kind == CATEGORY) {
         set(0, d.optString("name"));
         ((TextView) icon).setText(d.optString("initial"));
       } else if (kind == CHIP) {
         set(0, d.optString("name"));
-        set(1, d.optString("primaryText"));
+        set(1, NativeApp.amountText(d.optString("primaryText")));
         set(
             2,
             d.optBoolean("isCreditCard")
-                ? "Долг " + d.optString("debtText")
+                ? "Долг " + NativeApp.amountText(d.optString("debtText"))
                 : d.optString("typeText"));
         t[2].setTextColor(d.optBoolean("isCreditCard") ? NativeTheme.EXPENSE : NativeTheme.MUTED);
-        float balance = t[1].getPaint().measureText(d.optString("primaryText"));
+        float balance = t[1].getPaint().measureText(t[1].getText().toString());
         float detail = t[2].getPaint().measureText(t[2].getText().toString());
         box.getLayoutParams().width =
             Math.max(
@@ -394,7 +398,7 @@ final class NativeList extends RecyclerView {
         t[0].setTypeface(NativeTheme.font(box.getContext(), "Arimo", value.selected));
       } else if (kind == LEGEND) {
         set(0, d.optString("name"));
-        set(1, d.optString("amountText"));
+        set(1, NativeApp.amountText(d.optString("amountText")));
         set(2, d.optString("shareText"));
         icon.setBackgroundColor(d.optInt("color", NativeTheme.MUTED));
       } else set(0, d.optString("text"));
