@@ -1,0 +1,4 @@
+qt_add_executable(tst_economic_indicators tst_economic_indicators.cpp)
+target_link_libraries(tst_economic_indicators PRIVATE interfaces Qt6::Test Qt6::Gui)
+add_test(NAME economic_indicators COMMAND tst_economic_indicators)
+set_tests_properties(economic_indicators PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

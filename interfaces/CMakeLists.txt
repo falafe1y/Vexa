@@ -10,6 +10,8 @@ add_library(interfaces STATIC
     ReadListModel.cpp
     UpdateInterface.h
     UpdateInterface.cpp
+    EconomicIndicatorsInterface.h
+    EconomicIndicatorsInterface.cpp
 )
 
 target_include_directories(interfaces PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")

@@ -4,7 +4,7 @@
 #include <QSet>
 #include <QTimer>
 
-namespace interfaces { class LedgerInterface; class UpdateInterface; }
+namespace interfaces { class LedgerInterface; class UpdateInterface; class EconomicIndicatorsInterface; }
 
 namespace mobile {
 // Presentation adapter. All ledger commands and calculations stay in LedgerInterface.
@@ -12,7 +12,8 @@ class AndroidUi final : public QObject
 {
     Q_OBJECT
 public:
-    AndroidUi(interfaces::LedgerInterface&, interfaces::UpdateInterface&, QObject* parent = nullptr);
+    AndroidUi(interfaces::LedgerInterface&, interfaces::UpdateInterface&,
+              interfaces::EconomicIndicatorsInterface&, QObject* parent = nullptr);
     ~AndroidUi() override;
     void start();
     void dispatch(const QJsonObject& command);
@@ -27,6 +28,7 @@ private:
     void reply(bool success, const QString& error = {});
     interfaces::LedgerInterface& ledger_;
     interfaces::UpdateInterface& updates_;
+    interfaces::EconomicIndicatorsInterface& economic_;
     QTimer timer_;
     QSet<QString> dirtyModels_;
     QJsonObject cache_;

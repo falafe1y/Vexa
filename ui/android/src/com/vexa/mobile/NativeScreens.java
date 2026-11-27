@@ -271,6 +271,10 @@ final class NativeScreens {
         updateButton,
         version,
         baseCurrency,
+        keyRate,
+        keyRateCaption,
+        inflation,
+        inflationCaption,
         expenseCount,
         incomeCount,
         noAccounts;
@@ -600,6 +604,35 @@ final class NativeScreens {
       NativeTheme.add(body, baseCurrency, 56);
       NativeTheme.gap(body, 16);
       NativeTheme.line(body, NativeTheme.LINE);
+      NativeTheme.gap(body, 20);
+      NativeTheme.add(body,
+          NativeTheme.text(c, "ДАННЫЕ БАНКА РОССИИ", 12, "Cousine", NativeTheme.MUTED), -2);
+      NativeTheme.gap(body, 16);
+      NativeTheme.add(body,
+          NativeTheme.text(c, "Ключевая ставка", 16, "Arimo", NativeTheme.INK), -2);
+      NativeTheme.gap(body, 8);
+      keyRate = NativeTheme.text(c, "Нет данных", 28, "PTSerif", NativeTheme.INK);
+      NativeTheme.add(body, keyRate, -2);
+      NativeTheme.gap(body, 8);
+      keyRateCaption = NativeTheme.text(c, "", 12, "Arimo", NativeTheme.MUTED);
+      NativeTheme.add(body, keyRateCaption, -2);
+      NativeTheme.gap(body, 16);
+      NativeTheme.line(body, NativeTheme.LINE);
+      NativeTheme.gap(body, 16);
+      NativeTheme.add(body,
+          NativeTheme.text(c, "Годовая инфляция", 16, "Arimo", NativeTheme.INK), -2);
+      NativeTheme.gap(body, 8);
+      inflation = NativeTheme.text(c, "Нет данных", 28, "PTSerif", NativeTheme.INK);
+      NativeTheme.add(body, inflation, -2);
+      NativeTheme.gap(body, 8);
+      inflationCaption = NativeTheme.text(c, "", 12, "Arimo", NativeTheme.MUTED);
+      NativeTheme.add(body, inflationCaption, -2);
+      NativeTheme.gap(body, 16);
+      NativeTheme.add(body,
+          NativeTheme.text(c, "Источники: Банк России, Росстат. Проверка обновлений — раз в день.",
+              12, "Arimo", NativeTheme.MUTED), -2);
+      NativeTheme.gap(body, 16);
+      NativeTheme.line(body, NativeTheme.LINE);
       NativeTheme.gap(body, 16);
       version = NativeTheme.text(c, "", 12, "Cousine", NativeTheme.MUTED);
       NativeTheme.add(body, version, -2);
@@ -766,6 +799,10 @@ final class NativeScreens {
         legend.submit(rows);
       }
       if (baseCurrency != null) {
+        NativeTheme.set(keyRate, NativeApp.string("keyRateText"));
+        NativeTheme.set(keyRateCaption, NativeApp.string("keyRateCaption"));
+        NativeTheme.set(inflation, NativeApp.string("inflationText"));
+        NativeTheme.set(inflationCaption, NativeApp.string("inflationCaption"));
         NativeTheme.set(baseCurrency, NativeApp.string("baseCurrencyCode"));
         NativeTheme.set(version, "Версия Vexa " + NativeApp.string("currentVersion"));
         updateButton.setVisibility(NativeApp.flag("updateAvailable") ? View.VISIBLE : View.GONE);

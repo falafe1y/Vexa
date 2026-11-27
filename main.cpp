@@ -4,6 +4,8 @@
 #include "UpdateService.h"
 #include "UpdateInterface.h"
 #include "ExchangeRateService.h"
+#include "EconomicIndicatorsService.h"
+#include "EconomicIndicatorsInterface.h"
 #include "SavingsClock.h"
 
 #include <QDebug>
@@ -92,6 +94,8 @@ int main(int argc, char* argv[])
         interfaces::LedgerInterface ledgerInterface{service, settings};
         services::UpdateService updateService;
         interfaces::UpdateInterface updateInterface{updateService};
+        services::EconomicIndicatorsService economicService;
+        interfaces::EconomicIndicatorsInterface economicInterface{economicService};
 
 #ifdef Q_OS_ANDROID
         std::unique_ptr<mobile::AndroidUi> androidUi;
@@ -106,7 +110,7 @@ int main(int argc, char* argv[])
         nativePhone = false;
 #endif
         if (nativePhone) {
-            androidUi = std::make_unique<mobile::AndroidUi>(ledgerInterface, updateInterface);
+            androidUi = std::make_unique<mobile::AndroidUi>(ledgerInterface, updateInterface, economicInterface);
             androidUi->start();
         }
 #endif
@@ -121,6 +125,8 @@ int main(int argc, char* argv[])
                 QStringLiteral("appVersion"),
                 QCoreApplication::applicationVersion()
             );
+            qml.rootContext()->setContextProperty(
+                QStringLiteral("economicIndicators"), &economicInterface);
 
             qml.setInitialProperties({
                 {QStringLiteral("ledger"),
@@ -150,6 +156,7 @@ int main(int argc, char* argv[])
         qDebug() << "Файл БД:" << filePath;
         service.open(filePath);
         updateService.checkForUpdates();
+        economicService.check();
         return app.exec();
     } catch (const std::exception& error) {
         qCritical() << "Ошибка запуска:" << error.what();

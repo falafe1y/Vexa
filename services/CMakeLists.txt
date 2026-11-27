@@ -29,6 +29,8 @@ add_library(services STATIC
     ExchangeRateService.cpp
     ExchangeRateSchedule.h
     ExchangeRateSchedule.cpp
+    EconomicIndicatorsService.h
+    EconomicIndicatorsService.cpp
 
     SavingsService.h SavingsService.cpp
     SavingsClock.h SavingsClock.cpp

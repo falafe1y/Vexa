@@ -1,6 +1,7 @@
 #include "AndroidUi.h"
 #include "LedgerInterface.h"
 #include "UpdateInterface.h"
+#include "EconomicIndicatorsInterface.h"
 
 #include <QAbstractItemModel>
 #include <QCoreApplication>
@@ -42,13 +43,15 @@ QJsonArray rows(QAbstractItemModel& model)
 }
 }
 
-AndroidUi::AndroidUi(interfaces::LedgerInterface& ledger, interfaces::UpdateInterface& updates, QObject* parent)
-    : QObject(parent), ledger_(ledger), updates_(updates)
+AndroidUi::AndroidUi(interfaces::LedgerInterface& ledger, interfaces::UpdateInterface& updates,
+                     interfaces::EconomicIndicatorsInterface& economic, QObject* parent)
+    : QObject(parent), ledger_(ledger), updates_(updates), economic_(economic)
 {
     timer_.setSingleShot(true);
     connect(&timer_, &QTimer::timeout, this, &AndroidUi::flush);
     watch(ledger_);
     watch(updates_);
+    watch(economic_);
     connect(&ledger_, &interfaces::LedgerInterface::historyFilterChanged, this, [this] {
         ++historyRevision_;
         invalidate();
@@ -101,6 +104,7 @@ QJsonObject AndroidUi::snapshot()
     };
     append(ledger_);
     append(updates_);
+    append(economic_);
     cache_["today"] = ledger_.currentDateText();
     cache_["savingsToday"] = ledger_.savingsTodayText();
     cache_["savingsPaymentDay"] = ledger_.savingsPaymentDay();
