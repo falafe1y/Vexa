@@ -120,6 +120,8 @@ bool SavingsService::synchronize(QDate today)
         candidate.setExchangeRates(ledger_.exchangeRates());
         for (auto it = ledger_.savingsTerms().cbegin(); it != ledger_.savingsTerms().cend(); ++it)
             candidate.setSavingsTerms(it.key(), it.value());
+        for (auto it = ledger_.depositTerms().cbegin(); it != ledger_.depositTerms().cend(); ++it)
+            candidate.setDepositTerms(it.key(), it.value());
         ledger_.swap(candidate);
     }
     return changed;

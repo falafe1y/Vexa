@@ -15,7 +15,7 @@ QUuid AccountService::create(
     qint64 openingBalanceMinor,
     qint64 creditLimitMinor, bool includeDebtInTotal)
 {
-    if (type == core::model::AccountType::Savings)
+    if (type == core::model::AccountType::Savings || type == core::model::AccountType::Deposit)
         throw std::invalid_argument("Укажите условия накопительного счёта");
     const auto currency =
         core::model::Currency::fromCode(
@@ -55,6 +55,8 @@ QUuid AccountService::update(const QUuid& id, const QString& name,
     qint64 openingBalanceMinor, qint64 creditLimitMinor, bool includeDebtInTotal)
 {
     const auto& old = ledger_.account(id);
+    if (old.type() == core::model::AccountType::Deposit || type == core::model::AccountType::Deposit)
+        throw std::invalid_argument("Используйте форму редактирования вклада");
     const auto currency = core::model::Currency::fromCode(currencyCode.toStdString());
     const core::model::Account updated{id, name, type,
         core::model::Money::fromMinorUnits(openingBalanceMinor, currency),

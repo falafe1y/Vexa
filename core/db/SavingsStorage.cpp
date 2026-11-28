@@ -34,7 +34,7 @@ void Database::migrateSavings()
             || !query.next()) throw std::runtime_error("Cannot read account schema");
         schema = query.value(0).toString();
     }
-    const QRegularExpression oldCheck(QStringLiteral("type\\s+IN\\s*\\(\\s*0\\s*,\\s*1\\s*,\\s*2\\s*\\)"),
+    const QRegularExpression oldCheck(QStringLiteral("type\\s+IN\\s*\\(\\s*0\\s*,\\s*1\\s*,\\s*2\\s*(?:,\\s*3\\s*)?\\)"),
                                        QRegularExpression::CaseInsensitiveOption);
     const bool rebuild = oldCheck.match(schema).hasMatch();
     // SQLite не меняет CHECK через ALTER. Пересоздаём только таблицу счетов,
@@ -43,9 +43,14 @@ void Database::migrateSavings()
     beginTransaction();
     try {
         if (rebuild) {
-            schema.replace(oldCheck, QStringLiteral("type IN (0,1,2,3)"));
-            schema.replace(QRegularExpression(QStringLiteral("^CREATE\\s+TABLE\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?accounts"),
-                QRegularExpression::CaseInsensitiveOption), QStringLiteral("CREATE TABLE accounts_savings_upgrade"));
+            schema.replace(oldCheck, QStringLiteral("type IN (0,1,2,3,4)"));
+            // После ALTER TABLE SQLite сохраняет имя таблицы в кавычках.
+            const QRegularExpression tableName(QStringLiteral(
+                R"sql(^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:"accounts"|`accounts`|\[accounts\]|accounts)(?=\s|\())sql"),
+                QRegularExpression::CaseInsensitiveOption);
+            if (!tableName.match(schema).hasMatch())
+                throw std::runtime_error("Не удалось определить таблицу счетов для обновления");
+            schema.replace(tableName, QStringLiteral("CREATE TABLE accounts_savings_upgrade"));
             execute(schema);
             execute(QStringLiteral("INSERT INTO accounts_savings_upgrade SELECT * FROM accounts"));
             execute(QStringLiteral("DROP TABLE accounts"));

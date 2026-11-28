@@ -5,6 +5,7 @@
 #include "ReadData.h"
 #include "ExchangeRates.h"
 #include "SavingsTerms.h"
+#include "DepositTerms.h"
 
 #include <QDate>
 #include <QObject>
@@ -27,6 +28,9 @@ public:
     ~LedgerService() override;
 
     void open(const QString& filePath);
+
+    void createDepositAccount(const QString& name, const QString& currency, qint64 amount, const core::model::DepositTerms& terms);
+    void updateDepositAccount(const QUuid& id, const QString& name, qint64 annualUnits);
 
     void createSavingsAccount(const QString& name, const QString& currencyCode, qint64 amountMinor,
                               const core::model::SavingsTerms& terms);

@@ -3,6 +3,7 @@
 #include "Account.h"
 #include "Category.h"
 #include "SavingsTerms.h"
+#include "DepositTerms.h"
 
 #include <QDate>
 #include <QMetaType>
@@ -34,6 +35,7 @@ struct AccountData
     bool includeDebtInTotal = true;
     int assetClass = 0;
     std::optional<core::model::SavingsTerms> savings;
+    std::optional<core::model::DepositTerms> deposit;
 };
 
 struct CategoryData

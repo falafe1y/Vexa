@@ -32,6 +32,7 @@ add_library(services STATIC
     EconomicIndicatorsService.h
     EconomicIndicatorsService.cpp
 
+    DepositService.h DepositService.cpp
     SavingsService.h SavingsService.cpp
     SavingsClock.h SavingsClock.cpp
 )

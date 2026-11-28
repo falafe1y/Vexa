@@ -71,6 +71,12 @@ public:
     QAbstractItemModel* visibleAccountsModel() noexcept { return &visibleAccounts_; }
     Q_INVOKABLE QString suggestedAccountId() const;
     Q_INVOKABLE QVariantMap accountDetails(const QString& id) const;
+    Q_INVOKABLE QVariantMap depositDefaults(int payout, int term) const;
+    Q_INVOKABLE QVariantList depositRecipients(const QString& currency) const;
+    Q_INVOKABLE bool createDepositAccount(const QString& name, const QString& currency, const QString& amount,
+        const QString& rate, int payout, bool replenish, bool withdraw, bool capitalize, const QString& recipient,
+        const QString& first, int term, const QString& maturity);
+    Q_INVOKABLE bool updateDepositAccount(const QString& id, const QString& name, const QString& rate);
     Q_INVOKABLE QString savingsTodayText() const;
     Q_INVOKABLE int savingsPaymentDay() const;
     Q_INVOKABLE bool createSavingsAccount(const QString& name, const QString& currencyCode,

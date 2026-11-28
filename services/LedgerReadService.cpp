@@ -68,6 +68,8 @@ AccountList LedgerReadService::accounts() const
         data.assetClass = account.assetClass();
         const auto terms = ledger_.savingsTerms().constFind(account.id());
         if (terms != ledger_.savingsTerms().cend()) data.savings = terms.value();
+        const auto deposit = ledger_.depositTerms().constFind(account.id());
+        if (deposit != ledger_.depositTerms().cend()) data.deposit = deposit.value();
         result.push_back(data);
     }
 
@@ -147,7 +149,7 @@ OperationData LedgerReadService::makeOperationData(
     data.id = operation.id();
     data.date = operation.date();
     data.description = operation.description();
-    data.automaticInterest = operation.isSavingsInterest();
+    data.automaticInterest = operation.isAutomaticInterest();
 
     const auto fillAccountAndAmount =
         [this, &data](const QUuid& accountId, Money amount) {

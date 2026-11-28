@@ -12,7 +12,8 @@ enum class AccountType
     Cash = 0,
     DebitCard = 1,
     CreditCard = 2,
-    Savings = 3
+    Savings = 3,
+    Deposit = 4
 };
 
 // запрет на наследование
@@ -70,7 +71,7 @@ public:
         return openingBalance_.currency();
     }
 
-    [[nodiscard]] int assetClass() const noexcept { return type_ == AccountType::Savings ? 1 : 0; }
+    [[nodiscard]] int assetClass() const noexcept { return (type_ == AccountType::Savings || type_ == AccountType::Deposit) ? 1 : 0; }
 
     [[nodiscard]] bool isArchived() const noexcept
     {

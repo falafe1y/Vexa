@@ -8,7 +8,8 @@ QStringList LedgerInterface::accountRoles()
 {
     return {"id", "name", "type", "typeText", "currencyCode", "openingInput", "limitInput", "isCreditCard",
         "primaryLabel", "primaryText", "balanceText", "creditLimitText", "debtText", "includeDebtInTotal",
-        "assetClass", "annualRateInput", "savingsPayout", "savingsBasis", "savingsStartDate", "savingsPaymentDay"};
+        "depositPayout", "depositFirstDate", "depositMaturityDate", "depositReplenishable", "depositWithdrawable",
+        "depositCapitalized", "depositRecipientId", "assetClass", "annualRateInput", "savingsPayout", "savingsBasis", "savingsStartDate", "savingsPaymentDay"};
 }
 
 void LedgerInterface::rebuildAccountViews()

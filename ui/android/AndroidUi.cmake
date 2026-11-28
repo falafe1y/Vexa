@@ -15,6 +15,7 @@ file(REMOVE_RECURSE "${vexa_android_java_package}")
 file(MAKE_DIRECTORY "${vexa_android_java_package}")
 set(vexa_android_java_names
     NativeAccountDialog.java
+    NativeDepositFields.java
     NativeApp.java
     NativeCalendar.java
     NativeCategoryDialog.java

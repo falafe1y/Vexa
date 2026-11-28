@@ -9,6 +9,7 @@
 #include "OperationService.h"
 #include "ArchiveService.h"
 #include "SavingsService.h"
+#include "DepositService.h"
 #include <optional>
 
 #include <QMetaObject>
@@ -27,6 +28,12 @@ struct LedgerService::State
     core::model::Ledger ledger;
     QUuid historyVersion = QUuid::createUuid();
 
+    bool synchronize(QDate today) {
+        const bool savings = SavingsService(database, ledger).synchronize(today);
+        const bool deposits = DepositService(database, ledger).synchronize(today);
+        return savings || deposits;
+    }
+
     explicit State(const QString& filePath)
         : database{filePath},
         ledger{
@@ -44,9 +51,14 @@ struct LedgerService::State
             if (account.type() == core::model::AccountType::Savings && !terms.contains(account.id()))
                 throw std::runtime_error("В базе отсутствуют условия накопительного счёта");
         }
+        const auto deposits = database.loadDepositTerms();
+        for (auto it = deposits.cbegin(); it != deposits.cend(); ++it) ledger.setDepositTerms(it.key(), it.value());
+        for (const auto& account : ledger.accounts())
+            if (account.type() == core::model::AccountType::Deposit && !deposits.contains(account.id()))
+                throw std::runtime_error("В базе отсутствуют условия вклада");
         database.beginTransaction();
         try {
-            SavingsService(database, ledger).synchronize(SavingsService::today());
+            synchronize(SavingsService::today());
             database.commitTransaction();
         } catch (...) { database.rollbackTransaction(); throw; }
     }
@@ -195,6 +207,20 @@ void LedgerService::requestExpenseSummary(const QString& currencyCode)
         );
 }
 
+void LedgerService::createDepositAccount(const QString& name, const QString& currency, qint64 amount,
+    const core::model::DepositTerms& terms)
+{
+    executeCommand(QStringLiteral("createAccount"), [=](State& s) {
+        return DepositService(s.database,s.ledger).create(name,currency,amount,terms);
+    });
+}
+void LedgerService::updateDepositAccount(const QUuid& id, const QString& name, qint64 units)
+{
+    executeCommand(QStringLiteral("updateAccount"), [=](State& s) {
+        return DepositService(s.database,s.ledger).update(id,name,units,SavingsService::today());
+    });
+}
+
 void LedgerService::createSavingsAccount(const QString& name, const QString& code, qint64 amount,
                                          const core::model::SavingsTerms& terms)
 {
@@ -220,7 +246,7 @@ void LedgerService::synchronizeSavings(QDate today)
             state_->database.beginTransaction();
             bool changed = false;
             try {
-                changed = SavingsService(state_->database, state_->ledger).synchronize(today);
+                changed = state_->synchronize(today);
                 state_->database.commitTransaction();
             } catch (...) {
                 state_->database.rollbackTransaction();
@@ -565,9 +591,9 @@ void LedgerService::executeCommand(
                 state_->database.beginTransaction();
                 QUuid id;
                 try {
-                    SavingsService(state_->database, state_->ledger).synchronize(SavingsService::today());
+                    state_->synchronize(SavingsService::today());
                     id = action(*state_);
-                    SavingsService(state_->database, state_->ledger).synchronize(SavingsService::today());
+                    state_->synchronize(SavingsService::today());
                     state_->database.commitTransaction();
                 } catch (...) {
                     state_->database.rollbackTransaction();

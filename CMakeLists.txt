@@ -154,6 +154,7 @@ qt_add_qml_module(Vexa
         ui/common/ExpenseBreakdown.qml
         ui/common/EconomicIndicatorsSection.qml
         ui/common/SavingsFields.qml
+        ui/common/DepositFields.qml
         ${vexa_ui_dir}/common/${vexa_ui_prefix}ActionButton.qml
         ${vexa_ui_dir}/common/${vexa_ui_prefix}AmountField.qml
         ${vexa_ui_dir}/common/${vexa_ui_theme}.qml

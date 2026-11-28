@@ -5,6 +5,7 @@
 #include "Operation.h"
 #include "ExchangeRates.h"
 #include "SavingsTerms.h"
+#include "DepositTerms.h"
 #include <QHash>
 
 #include <QString>
@@ -31,6 +32,9 @@ public:
     void saveSavingsTerms(const QUuid& id, const core::model::SavingsTerms& terms);
     QHash<QUuid, core::model::SavingsTerms> loadSavingsTerms() const;
 
+    void saveDepositTerms(const QUuid& id, const core::model::DepositTerms& terms);
+    QHash<QUuid, core::model::DepositTerms> loadDepositTerms() const;
+
     void saveAccount(const core::model::Account& account);
     void saveCategory(const core::model::Category& category);
     void saveOperation(const core::model::Operation& operation);
@@ -51,6 +55,7 @@ public:
 private:
     void createTables();
     void migrateSavings();
+    void migrateDeposits();
 };
 
 } // namespace core::db

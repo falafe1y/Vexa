@@ -11,6 +11,8 @@ add_library(core_model STATIC
     ExchangeRate.h ExchangeRate.cpp
     ExchangeRates.h ExchangeRates.cpp
     EconomicIndicator.h
+    DepositTerms.h DepositTerms.cpp
+    DepositCalculator.h DepositCalculator.cpp
     SavingsTerms.h SavingsTerms.cpp
     SavingsCalculator.h SavingsCalculator.cpp
     Ledger.h Ledger.cpp

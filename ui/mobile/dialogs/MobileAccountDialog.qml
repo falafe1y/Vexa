@@ -1,13 +1,16 @@
 import QtQuick
 import QtQuick.Controls.Basic as Basic
 import QtQuick.Layouts
+import UI
 
 MobileFormDialog {
     id: dialog
 
     required property var ledger
     property var editData: null
-    readonly property bool savingsMode: editData ? editData.type === 3 : ledger.selectedAsset === 1
+    readonly property bool investmentMode: editData ? (editData.type === 3 || editData.type === 4) : ledger.selectedAsset === 1
+    readonly property bool savingsMode: typeBox.currentValue === 3
+    readonly property bool depositMode: typeBox.currentValue === 4
     title: editData ? "Редактировать счёт" : "Новый счёт"
     busy: ledger.commandPending
     onClosed: editData = null
@@ -24,7 +27,7 @@ MobileFormDialog {
     onAboutToShow: {
         errorText = ""
         nameField.text = editData ? editData.name : ""
-        typeBox.currentIndex = savingsMode ? 0 : editData ? typeBox.indexOfValue(editData.type) : 0
+        typeBox.currentIndex = editData ? typeBox.indexOfValue(editData.type) : 0
         currencyBox.currentIndex = editData
             ? ledger.currencyCodes.indexOf(editData.currencyCode)
             : ledger.baseCurrencyIndex
@@ -36,6 +39,7 @@ MobileFormDialog {
         savingsFields.basis = editData?.savingsBasis ?? 0
         savingsFields.startText = editData?.savingsStartDate || ledger.savingsTodayText()
         savingsFields.paymentDay = editData?.savingsPaymentDay ?? ledger.savingsPaymentDay()
+        depositFields.reset(editData)
     }
 
     Connections {
@@ -78,13 +82,13 @@ MobileFormDialog {
 
                 MobileSelectField {
                     id: typeBox
-                    enabled: !(dialog.editData && dialog.savingsMode)
+                    enabled: !(dialog.editData && dialog.investmentMode)
                     Layout.fillWidth: true
                     underlined: dialog.sheetStyle
                     Accessible.name: "Тип счёта"
                     textRole: "text"
                     valueRole: "value"
-                    model: dialog.savingsMode ? [{text: "Накопительный счёт", value: 3}] : [
+                    model: dialog.investmentMode ? [{text: "Накопительный счёт", value: 3}, {text: "Вклад", value: 4}] : [
                         {text: "Наличные", value: 0},
                         {text: "Дебетовая карта", value: 1},
                         {text: "Кредитная карта", value: 2}
@@ -101,7 +105,7 @@ MobileFormDialog {
 
                 MobileSelectField {
                     id: currencyBox
-                    enabled: !(dialog.editData && dialog.savingsMode)
+                    enabled: !(dialog.editData && dialog.investmentMode)
                     Layout.fillWidth: true
                     underlined: dialog.sheetStyle
                     Accessible.name: "Валюта"
@@ -117,14 +121,25 @@ MobileFormDialog {
             wrapMode: Text.WordWrap
             text: typeBox.currentValue === 2
                 ? "Доступный остаток по кредитке"
-                : dialog.savingsMode ? "Сумма" : "Начальный остаток"
+                : dialog.depositMode ? "Сумма вклада" : dialog.savingsMode ? "Сумма" : "Начальный остаток"
         }
         MobileAmountField {
             id: openingField
+            enabled: !(dialog.editData && dialog.depositMode)
             Layout.fillWidth: true
             underlined: dialog.sheetStyle
             Accessible.name: openingLabel.text
             placeholderText: "0,00"
+        }
+        DepositFields {
+            id: depositFields
+            Layout.fillWidth: true
+            visible: dialog.depositMode
+            theme: MobileTheme
+            ledger: dialog.ledger
+            currencyCode: currencyBox.currentText
+            editing: dialog.editData !== null
+            dateFieldComponent: Component { MobileDateField { todayText: dialog.ledger.savingsTodayText(); calendarTitle: "Дата вклада" } }
         }
         SavingsFields {
             id: savingsFields
@@ -181,6 +196,16 @@ MobileFormDialog {
         onCancelled: dialog.close()
         onSubmitted: {
             dialog.errorText = ""
+            if (dialog.depositMode) {
+                if (dialog.editData)
+                    dialog.ledger.updateDepositAccount(dialog.editData.id, nameField.text, depositFields.rateText)
+                else
+                    dialog.ledger.createDepositAccount(nameField.text, currencyBox.currentText,
+                        openingField.normalizedText || "0", depositFields.rateText, depositFields.payout,
+                        depositFields.replenish, depositFields.withdraw, depositFields.capitalize,
+                        depositFields.recipientId, depositFields.firstText, depositFields.term, depositFields.maturityText)
+                return
+            }
             if (dialog.savingsMode) {
                 if (dialog.editData)
                     dialog.ledger.updateSavingsAccount(dialog.editData.id, nameField.text, currencyBox.currentText,

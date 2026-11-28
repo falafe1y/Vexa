@@ -2,6 +2,7 @@ add_library(core_db STATIC
     Database.cpp
     ExchangeRateStorage.cpp
     SavingsStorage.cpp
+    DepositStorage.cpp
     Database.h
 )
 
