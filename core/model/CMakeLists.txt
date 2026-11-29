@@ -16,6 +16,7 @@ add_library(core_model STATIC
     SavingsTerms.h SavingsTerms.cpp
     SavingsCalculator.h SavingsCalculator.cpp
     Ledger.h Ledger.cpp
+    CryptoAccountState.h
 )
 
 target_compile_features(core_model PUBLIC cxx_std_20)

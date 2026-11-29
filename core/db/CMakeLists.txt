@@ -4,6 +4,7 @@ add_library(core_db STATIC
     SavingsStorage.cpp
     DepositStorage.cpp
     Database.h
+    CryptoStorage.cpp
 )
 
 target_include_directories(core_db PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
