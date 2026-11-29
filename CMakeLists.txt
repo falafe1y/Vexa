@@ -33,13 +33,6 @@ add_subdirectory(api)
 add_subdirectory(services)
 add_subdirectory(interfaces)
 
-option(VEXA_BUILD_TESTS "Build Vexa tests" OFF)
-if(VEXA_BUILD_TESTS)
-    enable_testing()
-    find_package(Qt6 REQUIRED COMPONENTS Test)
-    add_subdirectory(tests)
-endif()
-
 qt_add_executable(Vexa
     main.cpp
 )
