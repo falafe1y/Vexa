@@ -185,7 +185,7 @@ void Database::createTables()
         CREATE TABLE IF NOT EXISTS accounts (
             id TEXT PRIMARY KEY NOT NULL,
             name TEXT NOT NULL,
-            type INTEGER NOT NULL CHECK (type IN (0, 1, 2, 3)),
+            type INTEGER NOT NULL CHECK (type IN (0, 1, 2, 3, 4, 5)),
             currency_code TEXT NOT NULL,
 
             opening_balance_minor INTEGER NOT NULL
@@ -694,7 +694,7 @@ Database::loadAccounts() const
             QStringLiteral("type")
             );
 
-        if (type < 0 || type > 4) {
+        if (type < 0 || type > 5) {
             throw std::runtime_error(
                 "Unknown account type in database"
                 );
