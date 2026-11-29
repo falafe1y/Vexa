@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QHash>
+#include <QMetaType>
 #include <QString>
 #include <QUuid>
 #include <QtTypes>
@@ -18,4 +20,9 @@ struct CryptoAccountState
     qint64 updatedAtMs = 0;
 };
 
+using CryptoAccountStates = QHash<QUuid, CryptoAccountState>;
+
 } // namespace core::model
+
+Q_DECLARE_METATYPE(core::model::CryptoAccountState)
+Q_DECLARE_METATYPE(core::model::CryptoAccountStates)

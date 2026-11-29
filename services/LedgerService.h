@@ -6,6 +6,7 @@
 #include "ExchangeRates.h"
 #include "SavingsTerms.h"
 #include "DepositTerms.h"
+#include "CryptoAccountState.h"
 
 #include <QDate>
 #include <QObject>
@@ -18,6 +19,8 @@
 #include <memory>
 
 namespace services {
+
+class BybitService;
 
 class LedgerService final : public QObject
 {
@@ -36,6 +39,23 @@ public:
                               const core::model::SavingsTerms& terms);
     void updateSavingsAccount(const QUuid& id, const QString& name, const QString& currencyCode,
                               qint64 amountMinor, const core::model::SavingsTerms& terms);
+
+    void createBybitAccount(const QString& name);
+
+    void renameBybitAccount(
+        const QUuid& accountId,
+        const QString& name
+    );
+
+    void requestBybitStates();
+
+    void claimBybitUpdate(const QUuid& accountId);
+
+    void storeBybitBalance(
+        const QUuid& accountId,
+        const QString& balanceUsd
+    );
+
     void synchronizeSavings(QDate today);
     void storeExchangeRates(const core::model::ExchangeRates& rates, QDate today);
     void activateExchangeRates(QDate today);
@@ -160,6 +180,26 @@ signals:
         bool archived   // true - архивация, false - удаление из БД
         );
 
+    void bybitStatesReady(
+        const core::model::CryptoAccountStates& states
+        );
+
+    void bybitUpdateClaimed(
+        const QUuid& accountId,
+        bool allowed
+        );
+
+    void bybitBalanceStored(
+        const QUuid& accountId,
+        const QString& balanceUsd,
+        qint64 updatedAtMs
+        );
+
+    void bybitFailed(
+        const QUuid& accountId,
+        const QString& message
+        );
+
     void changed();
 
     void failed(const QString& message);
@@ -175,6 +215,11 @@ private:
     void executeCommand(
         const QString& commandName,
         std::function<QUuid(State&)> action
+        );
+
+    void executeBybit(
+        const QUuid& accountId,
+        std::function<void(BybitService&)> action
         );
 
     QThread databaseThread_;
