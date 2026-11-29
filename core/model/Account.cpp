@@ -55,6 +55,7 @@ Account::Account(
     case AccountType::CreditCard:
     case AccountType::Savings:
     case AccountType::Deposit:
+    case AccountType::Bybit:
         break;
 
     default:
