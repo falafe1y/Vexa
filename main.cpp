@@ -77,7 +77,7 @@ int main(int argc, char* argv[])
                          << categories << "категорий,"
                          << operations << "операций";
             }
-            );
+        );
 
         QObject::connect(
             &service,
@@ -86,7 +86,7 @@ int main(int argc, char* argv[])
             [](const QString& message) {
                 qCritical() << "Ошибка открытия БД:" << message;
             }
-            );
+        );
 
         services::ExchangeRateService exchangeRates{service};
         services::SavingsClock savingsClock{service};
