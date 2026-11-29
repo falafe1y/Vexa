@@ -7,6 +7,7 @@
 #include "EconomicIndicatorsService.h"
 #include "EconomicIndicatorsInterface.h"
 #include "SavingsClock.h"
+#include "BybitSyncService.h"
 
 #include <QDebug>
 #include <QDir>
@@ -65,6 +66,7 @@ int main(int argc, char* argv[])
         const auto filePath = QDir{directory}.filePath(QStringLiteral("vexa.sqlite3"));
 
         services::LedgerService service;
+        services::BybitSyncService bybitSync{service};
 
         // ВРЕМЕННО
         QObject::connect(

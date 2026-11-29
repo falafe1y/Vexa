@@ -37,6 +37,7 @@ add_library(services STATIC
     SavingsClock.h SavingsClock.cpp
 
     BybitService.h BybitService.cpp
+    BybitSyncService.h BybitSyncService.cpp
 )
 
 target_compile_features(services PUBLIC cxx_std_20)
