@@ -20,8 +20,8 @@ QUuid DepositService::create(const QString& name, const QString& currency, qint6
     auto candidate = ledger_;
     candidate.addAccount(account);
     candidate.setDepositTerms(account.id(), terms);
-    db_.saveAccount(account);
-    db_.saveDepositTerms(account.id(), terms);
+    database_.saveAccount(account);
+    database_.saveDepositTerms(account.id(), terms);
     ledger_.swap(candidate);
     return account.id();
 }
@@ -34,8 +34,8 @@ QUuid DepositService::update(const QUuid& id, const QString& name, qint64 annual
     const auto terms = it->withRate(today, annualUnits);
     Account updated(id, name, old.type(), old.openingBalance());
     ledger_.validateAccountUpdate(updated);
-    db_.saveAccount(updated);
-    db_.saveDepositTerms(id, terms);
+    database_.saveAccount(updated);
+    database_.saveDepositTerms(id, terms);
     ledger_.applyAccountUpdate(updated);
     ledger_.setDepositTerms(id, terms);
     return id;
@@ -55,7 +55,7 @@ bool DepositService::synchronize(QDate today)
         const auto categories = ledger_.categories();
         if (std::none_of(categories.begin(), categories.end(), [](const Category& c) { return c.id() == categoryId; })) {
             const Category category(categoryId, QStringLiteral("Проценты по вкладам"), CategoryType::Income);
-            db_.saveCategory(category); ledger_.addCategory(category);
+            database_.saveCategory(category); ledger_.addCategory(category);
         }
         for (const auto& payment : payments) {
             const auto id = QUuid::createUuidV5(account.id(), QByteArray("deposit:") + payment.date.toString(Qt::ISODate).toUtf8());
@@ -63,7 +63,7 @@ bool DepositService::synchronize(QDate today)
                 it->capitalized() ? account.id() : it->recipient(), categoryId,
                 Money::fromMinorUnits(payment.amountMinor, account.currency())},
                 QStringLiteral("Проценты по вкладу"), false, account.id());
-            db_.saveOperation(op);
+            database_.saveOperation(op);
             ledger_.addOperation(op);
             changed = true;
         }

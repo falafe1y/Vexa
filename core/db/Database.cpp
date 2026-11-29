@@ -26,7 +26,7 @@ void executeSql(const QString& sql)
     if (!query.exec(sql)) {
         throw std::runtime_error(
             query.lastError().text().toStdString()
-            );
+        );
     }
 }
 
@@ -154,6 +154,7 @@ Database::Database(const QString& filePath)
         createTables();
         migrateSavings();
         migrateDeposits();
+        migrateCrypto();
     } catch (...) {
         QSqlDatabase::removeDatabase(
             QSqlDatabase::defaultConnectionName()

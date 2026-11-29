@@ -35,6 +35,8 @@ add_library(services STATIC
     DepositService.h DepositService.cpp
     SavingsService.h SavingsService.cpp
     SavingsClock.h SavingsClock.cpp
+
+    BybitService.h BybitService.cpp
 )
 
 target_compile_features(services PUBLIC cxx_std_20)
