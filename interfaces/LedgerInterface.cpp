@@ -229,22 +229,19 @@ bool LedgerInterface::setBaseCurrencyCode(const QString& code)
 {
     try {
         settings_.setBaseCurrencyCode(code);
+        if (totalCurrencyCode_ == settings_.baseCurrencyCode()) return true;
         totalCurrencyCode_ = settings_.baseCurrencyCode();
         totalDecimalPlaces_ = core::model::Currency::fromCode(
             totalCurrencyCode_.toStdString()).decimalPlaces();
         emit baseCurrencyChanged();
-        totalBalanceText_ = QStringLiteral("—");
-        fiatBalanceText_ = investmentBalanceText_ = QStringLiteral("—");
-        cryptoBalanceText_ = presentation::money(0, totalDecimalPlaces_, totalCurrencyCode_);
-        emit assetBalancesChanged();
-        emit totalBalanceChanged();
         if (ready_) {
+            // Сохраняем отображаемые суммы и строки до готовности нового расчёта.
             service_.requestTotalBalance(totalCurrencyCode_);
             reloadHistoryKeepingRows();
-            expenseSummary_.setRows({});
-            expenseTotalText_.clear();
             reloadExpenseSummary();
-            emit expenseSummaryChanged();
+        } else {
+            cryptoBalanceText_ = presentation::money(0, totalDecimalPlaces_, totalCurrencyCode_);
+            emit assetBalancesChanged();
         }
         return true;
     } catch (const std::exception& error) {
