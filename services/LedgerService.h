@@ -126,8 +126,8 @@ public:
 signals:
     void savingsSynchronized(QDate today);
     void savingsChanged();
-    void assetBalancesReady(qint64 fiat, bool fiatAvailable, qint64 investment,
-                           bool investmentAvailable, const QString& currencyCode);
+    void assetBalancesReady(qint64 fiat, bool fiatAvailable, qint64 crypto, bool cryptoAvailable,
+                           qint64 investment, bool investmentAvailable, const QString& currencyCode);
     void exchangeRatesChanged();
     void exchangeRateCacheReady(QDate effectiveDate);
     void totalBalanceUnavailable(const QString& currencyCode);

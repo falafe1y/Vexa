@@ -18,6 +18,7 @@ LedgerInterface::LedgerInterface(services::LedgerService& service,
     totalDecimalPlaces_ = core::model::Currency::fromCode(
         totalCurrencyCode_.toStdString()).decimalPlaces();
     totalBalanceText_ = QStringLiteral("—");
+    cryptoBalanceText_ = presentation::money(0, totalDecimalPlaces_, totalCurrencyCode_);
     historyFilter_.assetClass = selectedAsset_;
 
     connect(this, &LedgerInterface::commandStateChanged,
@@ -91,10 +92,18 @@ LedgerInterface::LedgerInterface(services::LedgerService& service,
         reloadHistoryKeepingRows();
     }, Qt::QueuedConnection);
 
+    connect(&service_, &services::LedgerService::bybitBalanceStored, this, [this] {
+        if (!ready_) return;
+        service_.requestAccounts();
+        service_.requestTotalBalance(totalCurrencyCode_);
+    }, Qt::QueuedConnection);
+
     connect(&service_, &services::LedgerService::assetBalancesReady, this,
-        [this](qint64 fiat, bool hasFiat, qint64 investment, bool hasInvestment, const QString& code) {
+        [this](qint64 fiat, bool hasFiat, qint64 crypto, bool hasCrypto,
+               qint64 investment, bool hasInvestment, const QString& code) {
             if (code != totalCurrencyCode_) return;
             fiatBalanceText_ = hasFiat ? presentation::money(fiat, totalDecimalPlaces_, code) : QStringLiteral("—");
+            cryptoBalanceText_ = hasCrypto ? presentation::money(crypto, totalDecimalPlaces_, code) : QStringLiteral("—");
             investmentBalanceText_ = hasInvestment ? presentation::money(investment, totalDecimalPlaces_, code) : QStringLiteral("—");
             emit assetBalancesChanged();
         }, Qt::QueuedConnection);
@@ -226,6 +235,7 @@ bool LedgerInterface::setBaseCurrencyCode(const QString& code)
         emit baseCurrencyChanged();
         totalBalanceText_ = QStringLiteral("—");
         fiatBalanceText_ = investmentBalanceText_ = QStringLiteral("—");
+        cryptoBalanceText_ = presentation::money(0, totalDecimalPlaces_, totalCurrencyCode_);
         emit assetBalancesChanged();
         emit totalBalanceChanged();
         if (ready_) {

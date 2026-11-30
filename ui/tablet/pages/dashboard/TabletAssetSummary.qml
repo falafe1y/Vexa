@@ -135,7 +135,7 @@ Item {
         landscapeIndex: 2
         portraitIndex: 1
         label: "КРИПТОВАЛЮТА"
-        value: "—"
+        value: summary.ledger.cryptoBalanceText
         note: summary.ledger.cryptoAccountsCaption
     }
 

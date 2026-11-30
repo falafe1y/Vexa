@@ -187,14 +187,16 @@ void LedgerService::requestTotalBalance(const QString& currencyCode)
 {
     executeRequest(QStringLiteral("totalBalance"), [this, currencyCode](const State& state) {
         const auto currency = core::model::Currency::fromCode(currencyCode.toStdString());
+        const LedgerReadService reader{state.ledger, state.database.loadCryptoStates()};
         const auto total = [&](int asset) -> std::optional<qint64> {
-            try { return state.ledger.totalBalance(currency, asset).minorUnits(); }
+            try { return reader.totalBalance(currency, asset).minorUnits(); }
             catch (const std::runtime_error&) { return std::nullopt; }
         };
-        const auto all = total(-1), fiat = total(0), investment = total(2);
+        const auto all = total(-1), fiat = total(0), crypto = total(1), investment = total(2);
         if (all) emit totalBalanceReady(*all, currencyCode);
         else emit totalBalanceUnavailable(currencyCode);
-        emit assetBalancesReady(fiat.value_or(0), fiat.has_value(), investment.value_or(0), investment.has_value(), currencyCode);
+        emit assetBalancesReady(fiat.value_or(0), fiat.has_value(), crypto.value_or(0), crypto.has_value(),
+                                investment.value_or(0), investment.has_value(), currencyCode);
     });
 }
 
@@ -419,7 +421,7 @@ void LedgerService::requestAccounts()
     executeRequest(
         QStringLiteral("accounts"),
         [this](const State& state) {
-            LedgerReadService reader{state.ledger};
+            LedgerReadService reader{state.ledger, state.database.loadCryptoStates()};
 
             const auto result = reader.accounts();
 

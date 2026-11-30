@@ -20,6 +20,7 @@ class LedgerInterface final : public QObject
     Q_PROPERTY(int selectedAsset READ selectedAsset WRITE setSelectedAsset NOTIFY selectedAssetChanged)
     Q_PROPERTY(QString selectedAssetName READ selectedAssetName NOTIFY selectedAssetChanged)
     Q_PROPERTY(QString fiatBalanceText READ fiatBalanceText NOTIFY assetBalancesChanged)
+    Q_PROPERTY(QString cryptoBalanceText READ cryptoBalanceText NOTIFY assetBalancesChanged)
     Q_PROPERTY(QString investmentBalanceText READ investmentBalanceText NOTIFY assetBalancesChanged)
     Q_PROPERTY(QString selectedAssetBalanceText READ selectedAssetBalanceText NOTIFY assetBalancesChanged)
     Q_PROPERTY(QString selectedAccountsCaption READ selectedAccountsCaption NOTIFY accountsChanged)
@@ -64,11 +65,12 @@ public:
     void setSelectedAsset(int asset);
     QString selectedAssetName() const;
     QString fiatBalanceText() const { return fiatBalanceText_; }
+    QString cryptoBalanceText() const { return cryptoBalanceText_; }
     QString investmentBalanceText() const { return investmentBalanceText_; }
     QString selectedAssetBalanceText() const
     {
         switch (selectedAsset_) {
-        case 1: return QStringLiteral("—");
+        case 1: return cryptoBalanceText_;
         case 2: return investmentBalanceText_;
         default: return fiatBalanceText_;
         }
@@ -192,6 +194,7 @@ private:
 
     int selectedAsset_ = 0;
     QString fiatBalanceText_ = QStringLiteral("—");
+    QString cryptoBalanceText_;
     QString investmentBalanceText_ = QStringLiteral("—");
     QString totalCurrencyCode_;
     int totalDecimalPlaces_ = 0;

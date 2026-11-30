@@ -125,7 +125,7 @@ Item {
 
                 text: tile.index === 0 ? summary.totalText
                     : tile.index === 1 ? summary.ledger.fiatBalanceText
-                    : tile.index === 2 ? "—" : summary.ledger.investmentBalanceText
+                    : tile.index === 2 ? summary.ledger.cryptoBalanceText : summary.ledger.investmentBalanceText
 
                 font.pixelSize:
                     tile.dark
