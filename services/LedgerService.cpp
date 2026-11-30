@@ -191,7 +191,7 @@ void LedgerService::requestTotalBalance(const QString& currencyCode)
             try { return state.ledger.totalBalance(currency, asset).minorUnits(); }
             catch (const std::runtime_error&) { return std::nullopt; }
         };
-        const auto all = total(-1), fiat = total(0), investment = total(1);
+        const auto all = total(-1), fiat = total(0), investment = total(2);
         if (all) emit totalBalanceReady(*all, currencyCode);
         else emit totalBalanceUnavailable(currencyCode);
         emit assetBalancesReady(fiat.value_or(0), fiat.has_value(), investment.value_or(0), investment.has_value(), currencyCode);

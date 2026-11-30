@@ -8,7 +8,7 @@ MobileFormDialog {
 
     required property var ledger
     property var editData: null
-    readonly property bool investmentMode: editData ? (editData.type === 3 || editData.type === 4) : ledger.selectedAsset === 1
+    readonly property bool investmentMode: editData ? (editData.type === 3 || editData.type === 4) : ledger.selectedAsset === 2
     readonly property bool savingsMode: typeBox.currentValue === 3
     readonly property bool depositMode: typeBox.currentValue === 4
     title: editData ? "Редактировать счёт" : "Новый счёт"

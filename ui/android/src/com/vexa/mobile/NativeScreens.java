@@ -165,12 +165,9 @@ final class NativeScreens {
 
   void selectAsset(int tab, boolean fromDashboard) {
     pendingInvestmentAccount = false;
-    if (tab == 1) {
-      app.forms.information("Криптовалюта", "В разработке");
-      return;
-    }
-    int asset = tab == 0 ? 0 : 1;
-    pendingInvestmentAccount = fromDashboard && asset == 1;
+    if (tab < 0 || tab > 2) return;
+    int asset = tab;
+    pendingInvestmentAccount = fromDashboard && asset == 2;
     NativeApp.send("asset", "value", asset);
     if (fromDashboard) show(0);
     openInvestmentAccountIfNeeded();
@@ -181,7 +178,7 @@ final class NativeScreens {
         || selected != 0
         || !NativeApp.flag("ready")
         || NativeApp.flag("commandPending")
-        || NativeApp.state().optInt("selectedAsset") != 1) return;
+        || NativeApp.state().optInt("selectedAsset") != 2) return;
     pendingInvestmentAccount = false;
     if (NativeApp.array("visibleAccountsModel").length() == 0)
       app.forms.account(null);
@@ -245,7 +242,7 @@ final class NativeScreens {
   void add() {
     if (selected == 1) app.forms.category(null);
     else if (selected == 2) app.forms.account(null);
-    else app.forms.operation(null);
+    else if (NativeApp.flag("canAddOperation")) app.forms.operation(null);
   }
 
   void openHistory(String account, String category) {
@@ -663,7 +660,7 @@ final class NativeScreens {
       }
       if (assetTabs != null)
         for (int i = 0; i < 3; i++) {
-          boolean on = i != 1 && (i == 0 ? 0 : 1) == NativeApp.state().optInt("selectedAsset");
+          boolean on = i == NativeApp.state().optInt("selectedAsset");
           assetTabs[i].setTextColor(on ? NativeTheme.INK : NativeTheme.MUTED);
           assetTabs[i].setTypeface(NativeTheme.font(app.activity, "Arimo", on));
           assetTabs[i].setSelected(on);

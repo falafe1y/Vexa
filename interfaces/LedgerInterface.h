@@ -24,6 +24,7 @@ class LedgerInterface final : public QObject
     Q_PROPERTY(QString selectedAssetBalanceText READ selectedAssetBalanceText NOTIFY assetBalancesChanged)
     Q_PROPERTY(QString selectedAccountsCaption READ selectedAccountsCaption NOTIFY accountsChanged)
     Q_PROPERTY(QString fiatAccountsCaption READ fiatAccountsCaption NOTIFY accountsChanged)
+    Q_PROPERTY(QString cryptoAccountsCaption READ cryptoAccountsCaption NOTIFY accountsChanged)
     Q_PROPERTY(QString investmentAccountsCaption READ investmentAccountsCaption NOTIFY accountsChanged)
     Q_PROPERTY(QAbstractItemModel* visibleAccountsModel READ visibleAccountsModel CONSTANT)
     Q_PROPERTY(QString totalBalanceText READ totalBalanceText NOTIFY totalBalanceChanged)
@@ -64,9 +65,17 @@ public:
     QString selectedAssetName() const;
     QString fiatBalanceText() const { return fiatBalanceText_; }
     QString investmentBalanceText() const { return investmentBalanceText_; }
-    QString selectedAssetBalanceText() const { return selectedAsset_ == 1 ? investmentBalanceText_ : fiatBalanceText_; }
+    QString selectedAssetBalanceText() const
+    {
+        switch (selectedAsset_) {
+        case 1: return QStringLiteral("—");
+        case 2: return investmentBalanceText_;
+        default: return fiatBalanceText_;
+        }
+    }
     QString selectedAccountsCaption() const;
     QString fiatAccountsCaption() const;
+    QString cryptoAccountsCaption() const;
     QString investmentAccountsCaption() const;
     QAbstractItemModel* visibleAccountsModel() noexcept { return &visibleAccounts_; }
     Q_INVOKABLE QString suggestedAccountId() const;

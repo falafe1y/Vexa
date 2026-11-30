@@ -24,7 +24,7 @@ void LedgerInterface::rebuildAccountViews()
 
 void LedgerInterface::setSelectedAsset(int asset)
 {
-    if ((asset != 0 && asset != 1) || selectedAsset_ == asset) return;
+    if (asset < 0 || asset > 2 || selectedAsset_ == asset) return;
     selectedAsset_ = asset;
     rebuildAccountViews();
     emit selectedAssetChanged();
@@ -36,7 +36,11 @@ void LedgerInterface::setSelectedAsset(int asset)
 
 QString LedgerInterface::selectedAssetName() const
 {
-    return selectedAsset_ == 1 ? QStringLiteral("Инвестиции") : QStringLiteral("Фиат");
+    switch (selectedAsset_) {
+    case 1: return QStringLiteral("Криптовалюта");
+    case 2: return QStringLiteral("Инвестиции");
+    default: return QStringLiteral("Фиат");
+    }
 }
 
 QString LedgerInterface::selectedAccountsCaption() const { return presentation::accountsCaption(visibleAccounts_.count()); }
@@ -49,11 +53,19 @@ QString LedgerInterface::fiatAccountsCaption() const
     return presentation::accountsCaption(count);
 }
 
-QString LedgerInterface::investmentAccountsCaption() const
+QString LedgerInterface::cryptoAccountsCaption() const
 {
     int count = 0;
     for (int i = 0; i < accounts_.count(); ++i)
         if (accounts_.row(i).value(QStringLiteral("assetClass")).toInt() == 1) ++count;
+    return presentation::accountsCaption(count);
+}
+
+QString LedgerInterface::investmentAccountsCaption() const
+{
+    int count = 0;
+    for (int i = 0; i < accounts_.count(); ++i)
+        if (accounts_.row(i).value(QStringLiteral("assetClass")).toInt() == 2) ++count;
     return presentation::accountsCaption(count);
 }
 

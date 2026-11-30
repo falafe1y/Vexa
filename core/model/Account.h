@@ -75,12 +75,12 @@ public:
     [[nodiscard]] int assetClass() const noexcept
     {
         switch (type_) {
-        case AccountType::Savings:  // 1
-        case AccountType::Deposit:
-            return 1;
-
         case AccountType::Bybit:
-            return 2;
+            return 1; // Криптовалюта
+
+        case AccountType::Savings:
+        case AccountType::Deposit:
+            return 2; // Инвестиции
 
         default:
             return 0;

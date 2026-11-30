@@ -27,7 +27,6 @@ Item {
         property string value: ""
         property string note: ""
         property bool total: false
-        property bool unavailable: false
 
         readonly property int inset: summary.landscape
             ? Math.min(24, Math.max(10, Math.round(summary.width * 0.02)))
@@ -44,19 +43,18 @@ Item {
             : total ? summary.portraitTotalHeight : summary.portraitTileHeight
         radius: summary.landscape ? 0 : total ? 8 : 6
         TapHandler {
-            enabled: !tile.total && !tile.unavailable
-            onTapped: summary.ledger.selectedAsset = tile.landscapeIndex === 3 ? 1 : 0
+            enabled: !tile.total
+            onTapped: summary.ledger.selectedAsset = tile.landscapeIndex - 1
         }
         Rectangle {
             anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
             height: 2; color: MobileTheme.accent
-            visible: !tile.total && !tile.unavailable
-                && summary.ledger.selectedAsset === (tile.landscapeIndex === 3 ? 1 : 0)
+            visible: !tile.total
+                && summary.ledger.selectedAsset === (tile.landscapeIndex - 1)
         }
         color: total ? MobileTheme.ink
-            : summary.landscape ? "transparent"
-            : unavailable ? MobileTheme.soft : MobileTheme.sidebar
-        border.width: summary.landscape || total || unavailable ? 0 : 1
+            : summary.landscape ? "transparent" : MobileTheme.sidebar
+        border.width: summary.landscape || total ? 0 : 1
         border.color: MobileTheme.line
 
         ColumnLayout {
@@ -78,8 +76,7 @@ Item {
             MobileEditorialText {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
-                visible: summary.landscape || !tile.unavailable
-                text: tile.unavailable ? "—" : tile.value
+                text: tile.value
                 font.family: MobileTheme.serif
                 font.pixelSize: summary.landscape
                     ? (tile.total ? Math.round(Math.min(44, tile.width * 0.17)) : 30)
@@ -135,18 +132,18 @@ Item {
     }
 
     AssetTile {
-        landscapeIndex: 3
+        landscapeIndex: 2
         portraitIndex: 1
-        label: "ИНВЕСТИЦИИ"
-        value: summary.ledger.investmentBalanceText
-        note: summary.ledger.investmentAccountsCaption
+        label: "КРИПТОВАЛЮТА"
+        value: "—"
+        note: summary.ledger.cryptoAccountsCaption
     }
 
     AssetTile {
-        landscapeIndex: 2
+        landscapeIndex: 3
         portraitIndex: 2
-        label: "КРИПТО"
-        unavailable: true
-        note: "В разработке"
+        label: "ИНВЕСТИЦИИ"
+        value: summary.ledger.investmentBalanceText
+        note: summary.ledger.investmentAccountsCaption
     }
 }

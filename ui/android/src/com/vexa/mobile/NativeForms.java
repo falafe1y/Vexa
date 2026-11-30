@@ -616,6 +616,7 @@ final class NativeForms {
   }
 
   void account(JSONObject edit) {
+    if (edit == null && NativeApp.state().optInt("selectedAsset") == 1) return;
     new NativeAccountDialog(this, edit);
   }
 }

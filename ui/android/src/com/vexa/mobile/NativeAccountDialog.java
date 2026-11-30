@@ -29,7 +29,7 @@ final class NativeAccountDialog {
     this.c = forms.c;
     this.edit = edit;
     investment =
-        edit == null ? NativeApp.state().optInt("selectedAsset") == 1 : (edit.optInt("type") == 3 || edit.optInt("type") == 4);
+        edit == null ? NativeApp.state().optInt("selectedAsset") == 2 : (edit.optInt("type") == 3 || edit.optInt("type") == 4);
     sheet = forms.new Sheet(edit == null ? "Новый счёт" : "Редактировать счёт", true);
     LinearLayout body = sheet.body;
     name =

@@ -232,7 +232,8 @@ ApplicationWindow {
                     categoryDialog.openFor(1)
                     break
                 case MobileMainView.Accounts:
-                    accountDialog.open()
+                    if (window.ledger.selectedAsset !== 1)
+                        accountDialog.open()
                     break
                 }
             }

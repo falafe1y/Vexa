@@ -93,7 +93,10 @@ ApplicationWindow {
             TabletDashboardPage {
                 landscape: shell.landscape
                 ledger: window.ledger
-                onCreateAccountRequested: accountDialog.open()
+                onCreateAccountRequested: {
+                    if (window.ledger.selectedAsset !== 1)
+                        accountDialog.open()
+                }
                 onEditAccountRequested: data => accountDialog.openForEdit(data)
                 onOperationRequested: type => operationDialog.openFor(type)
                 onEditOperationRequested: data => operationDialog.openForEdit(data)

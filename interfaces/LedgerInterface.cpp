@@ -183,12 +183,12 @@ LedgerInterface::LedgerInterface(services::LedgerService& service,
 
 bool LedgerInterface::canAddOperation() const noexcept
 {
-    return ready_ && !commandPending_ && visibleAccounts_.count() > 0;
+    return selectedAsset_ != 1 && ready_ && !commandPending_ && visibleAccounts_.count() > 0;
 }
 
 bool LedgerInterface::canTransfer() const noexcept
 {
-    return ready_ && !commandPending_ && accounts_.count() > 1;
+    return selectedAsset_ != 1 && ready_ && !commandPending_ && accounts_.count() > 1;
 }
 
 QString LedgerInterface::accountsCaption() const
