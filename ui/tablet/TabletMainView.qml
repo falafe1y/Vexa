@@ -35,6 +35,15 @@ ApplicationWindow {
         centered: true
     }
 
+    MobileCryptoAccountDialog {
+        id: cryptoAccountDialog
+
+        parent: window.contentItem
+        bybitInterface: bybit
+        maximumWidth: 552
+        centered: true
+    }
+
     MobileCategoryDialog {
         id: categoryDialog
 
@@ -94,7 +103,9 @@ ApplicationWindow {
                 landscape: shell.landscape
                 ledger: window.ledger
                 onCreateAccountRequested: {
-                    if (window.ledger.selectedAsset !== 1)
+                    if (window.ledger.selectedAsset === 1)
+                        cryptoAccountDialog.open()
+                    else
                         accountDialog.open()
                 }
                 onEditAccountRequested: data => accountDialog.openForEdit(data)

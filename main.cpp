@@ -121,7 +121,7 @@ int main(int argc, char* argv[])
         nativePhone = false;
 #endif
         if (nativePhone) {
-            androidUi = std::make_unique<mobile::AndroidUi>(ledgerInterface, updateInterface, economicInterface);
+            androidUi = std::make_unique<mobile::AndroidUi>(ledgerInterface, updateInterface, economicInterface, bybitInterface);
             androidUi->start();
         }
 #endif

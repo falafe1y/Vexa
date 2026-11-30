@@ -163,6 +163,7 @@ qt_add_qml_module(Vexa
         ${vexa_ui_dir}/common/${vexa_ui_prefix}PopupMenuItem.qml
         ${vexa_ui_dir}/common/${vexa_ui_prefix}ContextActionMenu.qml
         ${vexa_ui_dir}/dialogs/${vexa_ui_prefix}AccountDialog.qml
+        ${vexa_ui_dir}/dialogs/${vexa_ui_prefix}CryptoAccountDialog.qml
         ${vexa_ui_dir}/dialogs/${vexa_ui_prefix}CategoryDialog.qml
         ${vexa_ui_dir}/dialogs/${vexa_ui_prefix}OperationDialog.qml
         ${vexa_ui_dir}/dialogs/${vexa_ui_prefix}RemovalDialog.qml

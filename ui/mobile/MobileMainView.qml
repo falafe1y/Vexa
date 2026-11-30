@@ -51,6 +51,13 @@ ApplicationWindow {
         sheetStyle: true
     }
 
+    MobileCryptoAccountDialog {
+        id: cryptoAccountDialog
+        parent: window.contentItem
+        bybitInterface: bybit
+        sheetStyle: true
+    }
+
     MobileCategoryDialog {
         id: categoryDialog
         parent: window.contentItem
@@ -232,7 +239,9 @@ ApplicationWindow {
                     categoryDialog.openFor(1)
                     break
                 case MobileMainView.Accounts:
-                    if (window.ledger.selectedAsset !== 1)
+                    if (window.ledger.selectedAsset === 1)
+                        cryptoAccountDialog.open()
+                    else
                         accountDialog.open()
                     break
                 }

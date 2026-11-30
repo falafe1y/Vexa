@@ -43,6 +43,8 @@ QString accountTypeText(core::model::AccountType type)
         return QStringLiteral("Вклад");
     case core::model::AccountType::Savings:
         return QStringLiteral("Накопительный счёт");
+    case core::model::AccountType::Bybit:
+        return QStringLiteral("Bybit");
     }
     return {};
 }

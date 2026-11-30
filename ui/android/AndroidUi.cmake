@@ -19,6 +19,7 @@ set(vexa_android_java_names
     NativeApp.java
     NativeCalendar.java
     NativeCategoryDialog.java
+    NativeCryptoAccountDialog.java
     NativeChart.java
     NativeForms.java
     NativeList.java

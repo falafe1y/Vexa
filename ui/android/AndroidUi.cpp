@@ -2,6 +2,7 @@
 #include "LedgerInterface.h"
 #include "UpdateInterface.h"
 #include "EconomicIndicatorsInterface.h"
+#include "BybitInterface.h"
 
 #include <QAbstractItemModel>
 #include <QCoreApplication>
@@ -44,20 +45,32 @@ QJsonArray rows(QAbstractItemModel& model)
 }
 
 AndroidUi::AndroidUi(interfaces::LedgerInterface& ledger, interfaces::UpdateInterface& updates,
-                     interfaces::EconomicIndicatorsInterface& economic, QObject* parent)
-    : QObject(parent), ledger_(ledger), updates_(updates), economic_(economic)
+                     interfaces::EconomicIndicatorsInterface& economic,
+                     interfaces::BybitInterface& bybit, QObject* parent)
+    : QObject(parent), ledger_(ledger), updates_(updates), economic_(economic), bybit_(bybit)
 {
     timer_.setSingleShot(true);
     connect(&timer_, &QTimer::timeout, this, &AndroidUi::flush);
     watch(ledger_);
     watch(updates_);
     watch(economic_);
+    watch(bybit_);
     connect(&ledger_, &interfaces::LedgerInterface::historyFilterChanged, this, [this] {
         ++historyRevision_;
         invalidate();
     });
-    connect(&ledger_, &interfaces::LedgerInterface::errorOccurred, this, [this](const QString& error) { reply(false, error); });
-    connect(&ledger_, &interfaces::LedgerInterface::commandFinished, this, [this] { reply(true); });
+    connect(&ledger_, &interfaces::LedgerInterface::errorOccurred, this, [this](const QString& error) {
+        if (!bybitCommand_) reply(false, error);
+    });
+    connect(&ledger_, &interfaces::LedgerInterface::commandFinished, this, [this] {
+        if (!bybitCommand_) reply(true);
+    });
+    connect(&bybit_, &interfaces::BybitInterface::errorOccurred, this, [this](const QString& error) {
+        if (bybitCommand_ && !bybit_.isBusy()) reply(false, error);
+    });
+    connect(&bybit_, &interfaces::BybitInterface::commandFinished, this, [this](const QString& command) {
+        if (bybitCommand_ && command == QLatin1String("createBybitAccount")) reply(true);
+    });
 }
 AndroidUi::~AndroidUi()
 {
@@ -105,6 +118,8 @@ QJsonObject AndroidUi::snapshot()
     append(ledger_);
     append(updates_);
     append(economic_);
+    cache_["bybitReady"] = bybit_.isReady();
+    cache_["bybitBusy"] = bybit_.isBusy();
     QJsonObject defaults, recipients;
     for (int payout = 0; payout < 5; ++payout)
         for (int term = 0; term < 7; ++term)
@@ -151,6 +166,7 @@ void AndroidUi::reply(bool success, const QString& error)
 {
     emit messageReady({{"result", QJsonObject{{"request", request_}, {"success", success}, {"error", error}}}});
     request_ = 0;
+    bybitCommand_ = false;
     invalidate();
 }
 void AndroidUi::start()
@@ -192,8 +208,20 @@ void AndroidUi::dispatch(const QJsonObject& data)
     }
     if (cmd == QLatin1String("release")) { updates_.openReleasePage(); return; }
     if (cmd == QLatin1String("checkUpdates")) { updates_.checkForUpdates(); return; }
-    if (request_ || ledger_.isCommandPending()) return;
+    if (request_ || ledger_.isCommandPending() || bybit_.isBusy()) {
+        const auto incomingRequest = data.value("request").toInteger();
+        if (incomingRequest) {
+            emit messageReady({{"result", QJsonObject{{"request", incomingRequest}, {"success", false},
+                {"error", QStringLiteral("Дождитесь завершения команды")}}}});
+        }
+        return;
+    }
     request_ = data.value("request").toInteger();
+    if (cmd == QLatin1String("createBybitAccount")) {
+        bybitCommand_ = true;
+        bybit_.createAccount(s("name"), s("apiKey"), s("apiSecret"));
+        return;
+    }
     if (cmd == QLatin1String("baseCurrency")) { const bool ok = ledger_.setBaseCurrencyCode(s("currency")); if (request_) reply(ok); }
     else if (cmd == QLatin1String("createAccount")) ledger_.createAccount(s("name"), n("type"), s("currency"), s("amount"), s("limit"), data.value("includeDebt").toBool(true));
     else if (cmd == QLatin1String("updateAccount")) ledger_.updateAccount(s("id"), s("name"), n("type"), s("currency"), s("amount"), s("limit"), data.value("includeDebt").toBool(true));

@@ -27,6 +27,7 @@ ApplicationWindow {
     palette.highlightedText: DesktopTheme.paper
 
     AccountDialog { id: accountDialog; ledger: window.ledger }
+    CryptoAccountDialog { id: cryptoAccountDialog; bybitInterface: bybit }
     CategoryDialog { id: categoryDialog; ledger: window.ledger }
     OperationDialog { id: operationDialog; ledger: window.ledger }
     RemovalDialog { id: removalDialog; ledger: window.ledger }
@@ -57,7 +58,9 @@ ApplicationWindow {
                 DashboardPage {
                     ledger: window.ledger
                     onCreateAccountRequested: {
-                        if (window.ledger.selectedAsset !== 1)
+                        if (window.ledger.selectedAsset === 1)
+                            cryptoAccountDialog.open()
+                        else
                             accountDialog.open()
                     }
                     onEditAccountRequested: data => accountDialog.openForEdit(data)
