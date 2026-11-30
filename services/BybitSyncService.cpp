@@ -1,14 +1,18 @@
 #include "BybitSyncService.h"
-
+#include "BybitCredentialsStore.h"
 #include "LedgerService.h"
+
+#include <exception>
 
 namespace services {
 
 BybitSyncService::BybitSyncService(
     LedgerService& ledger,
+    BybitCredentialsStore& credentials,
     QObject* parent)
     : QObject(parent),
     ledger_(ledger),
+    credentials_(credentials),
     client_(this)
 {
     // После открытия БД загружаем сохранённые состояния.
@@ -25,8 +29,37 @@ BybitSyncService::BybitSyncService(
         &ledger_,
         &LedgerService::bybitStatesReady,
         this,
-        &BybitSyncService::statesReady
-        );
+        [this](const core::model::CryptoAccountStates& states) {
+            const bool startUpdates = !startupHandled_;
+            startupHandled_ = true;
+
+            emit statesReady(states);
+
+            if (!startUpdates) {
+                return;
+            }
+
+            try {
+                const auto credentials = credentials_.load();
+
+                for (auto it = states.cbegin(); it != states.cend(); ++it) {
+                    const auto found = credentials.constFind(it.key());
+
+                    if (found == credentials.cend()) {
+                        continue;
+                    }
+
+                    refresh(
+                        it.key(),
+                        found->apiKey,
+                        found->apiSecret
+                        );
+                }
+            } catch (const std::exception& error) {
+                emit failed({}, QString::fromUtf8(error.what()));
+            }
+        }
+    );
 
     connect(
         &ledger_,

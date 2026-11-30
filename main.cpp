@@ -1,13 +1,20 @@
 #include "LedgerInterface.h"
 #include "LedgerService.h"
+
 #include "SettingsService.h"
+
 #include "UpdateService.h"
 #include "UpdateInterface.h"
+
 #include "ExchangeRateService.h"
 #include "EconomicIndicatorsService.h"
 #include "EconomicIndicatorsInterface.h"
+
 #include "SavingsClock.h"
+
 #include "BybitSyncService.h"
+#include "BybitCredentialsStore.h"
+#include "BybitInterface.h"
 
 #include <QDebug>
 #include <QDir>
@@ -66,7 +73,8 @@ int main(int argc, char* argv[])
         const auto filePath = QDir{directory}.filePath(QStringLiteral("vexa.sqlite3"));
 
         services::LedgerService service;
-        services::BybitSyncService bybitSync{service};
+        services::BybitCredentialsStore bybitCredentials;
+        services::BybitSyncService bybitSync{service, bybitCredentials};
 
         // ВРЕМЕННО
         QObject::connect(
@@ -94,6 +102,7 @@ int main(int argc, char* argv[])
         services::SavingsClock savingsClock{service};
         services::SettingsService settings;
         interfaces::LedgerInterface ledgerInterface{service, settings};
+        interfaces::BybitInterface bybitInterface{service, bybitSync, bybitCredentials};
         services::UpdateService updateService;
         interfaces::UpdateInterface updateInterface{updateService};
         services::EconomicIndicatorsService economicService;
@@ -129,6 +138,11 @@ int main(int argc, char* argv[])
             );
             qml.rootContext()->setContextProperty(
                 QStringLiteral("economicIndicators"), &economicInterface);
+
+            qml.rootContext()->setContextProperty(
+                QStringLiteral("bybit"),
+                &bybitInterface
+            );
 
             qml.setInitialProperties({
                 {QStringLiteral("ledger"),

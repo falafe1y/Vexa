@@ -160,6 +160,11 @@ LedgerInterface::LedgerInterface(services::LedgerService& service,
 
     connect(&service_, &services::LedgerService::commandFailed, this,
         [this](const QString& command, const QString& message) {
+            if (command == QStringLiteral("createBybitAccount")
+                || command == QStringLiteral("renameBybitAccount")) {
+                return;
+            }
+
             if (commandPending_ && pendingCommand_ == command) {
                 commandPending_ = false;
                 pendingCommand_.clear();

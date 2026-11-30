@@ -243,7 +243,7 @@ void LedgerService::updateSavingsAccount(const QUuid& id, const QString& name, c
 void LedgerService::createBybitAccount(const QString& name)
 {
     executeCommand(
-        QStringLiteral("createAccount"),
+        QStringLiteral("createBybitAccount"),
         [name](State& state) {
             BybitService service{state.database, state.ledger};
             return service.create(name);
@@ -256,7 +256,7 @@ void LedgerService::renameBybitAccount(
     const QString& name)
 {
     executeCommand(
-        QStringLiteral("updateAccount"),
+        QStringLiteral("updateBybitAccount"),
         [accountId, name](State& state) {
             BybitService service{state.database, state.ledger};
             return service.rename(accountId, name);

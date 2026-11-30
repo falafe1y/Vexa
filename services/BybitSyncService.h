@@ -12,6 +12,8 @@ namespace services {
 
 class LedgerService;
 
+class BybitCredentialsStore;
+
 class BybitSyncService final : public QObject
 {
     Q_OBJECT
@@ -19,6 +21,7 @@ class BybitSyncService final : public QObject
 public:
     explicit BybitSyncService(
         LedgerService& ledger,
+        BybitCredentialsStore& credentials,
         QObject* parent = nullptr
         );
 
@@ -65,8 +68,10 @@ private:
     void fail(const QUuid& accountId, const QString& message);
 
     LedgerService& ledger_;
+    BybitCredentialsStore& credentials_;
     api::BybitClient client_;
     QHash<QUuid, Pending> pending_;
+    bool startupHandled_ = false;
 };
 
 } // namespace services
