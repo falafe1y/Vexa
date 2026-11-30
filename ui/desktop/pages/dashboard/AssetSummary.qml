@@ -116,8 +116,9 @@ Item {
                 width: parent.width - x - 8
                 height: 24
 
-                text: "0" + (tile.index + 1) +
-                      " / " + tile.modelData
+                text: tile.index === 0
+                    ? tile.modelData
+                    : "0" + tile.index + " / " + tile.modelData
 
                 font.letterSpacing: 0.5
 
