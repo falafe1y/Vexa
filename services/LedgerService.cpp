@@ -258,7 +258,7 @@ void LedgerService::renameBybitAccount(
     const QString& name)
 {
     executeCommand(
-        QStringLiteral("updateBybitAccount"),
+        QStringLiteral("renameBybitAccount"),
         [accountId, name](State& state) {
             BybitService service{state.database, state.ledger};
             return service.rename(accountId, name);

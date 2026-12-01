@@ -65,9 +65,10 @@ BybitInterface::BybitInterface(
 
             QString storageError;
 
-            if (command == QStringLiteral("createBybitAccount")) {
-                accounts_.insert(accountId);
+            const bool created = command == QStringLiteral("createBybitAccount");
+            if (created) accounts_.insert(accountId);
 
+            if (created || !credentials.apiKey.isEmpty()) {
                 try {
                     credentials_.save(accountId, credentials);
 
@@ -77,13 +78,19 @@ BybitInterface::BybitInterface(
                         credentials.apiSecret
                         );
                 } catch (const std::exception& error) {
-                    storageError = QStringLiteral(
-                                       "Счёт создан, но ключи не сохранены: %1"
-                                       ).arg(QString::fromUtf8(error.what()));
+                    storageError = (created
+                        ? QStringLiteral("Счёт создан, но ключи не сохранены: %1")
+                        : QStringLiteral("Название сохранено, но ключи не сохранены: %1"))
+                        .arg(QString::fromUtf8(error.what()));
                 }
             }
 
             emit busyChanged();
+
+            if (!created && !storageError.isEmpty()) {
+                emit errorOccurred(storageError);
+                return;
+            }
 
             emit commandFinished(
                 command,
@@ -187,6 +194,15 @@ bool BybitInterface::renameAccount(
     const QString& accountId,
     const QString& name)
 {
+    return updateAccount(accountId, name, {}, {});
+}
+
+bool BybitInterface::updateAccount(
+    const QString& accountId,
+    const QString& name,
+    const QString& apiKey,
+    const QString& apiSecret)
+{
     const QUuid id{accountId};
 
     if (!checkAccount(id)) {
@@ -197,10 +213,18 @@ bool BybitInterface::renameAccount(
         return reportError(QStringLiteral("Укажите название счёта"));
     }
 
+    const services::BybitCredentials credentials{apiKey.trimmed(), apiSecret.trimmed()};
+    if (credentials.apiKey.isEmpty() != credentials.apiSecret.isEmpty()) {
+        return reportError(QStringLiteral("Для замены ключей заполните ключ и секрет"));
+    }
+    if (!credentials.apiKey.isEmpty() && sync_.isUpdating(id)) {
+        return reportError(QStringLiteral("Дождитесь завершения обновления Bybit"));
+    }
     if (!begin(QStringLiteral("renameBybitAccount"))) {
         return false;
     }
 
+    pendingCredentials_ = credentials;
     ledger_.renameBybitAccount(id, name.trimmed());
     return true;
 }

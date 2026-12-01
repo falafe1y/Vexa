@@ -63,7 +63,12 @@ ApplicationWindow {
                         else
                             accountDialog.open()
                     }
-                    onEditAccountRequested: data => accountDialog.openForEdit(data)
+                    onEditAccountRequested: data => {
+                        if (data.type === 5)
+                            cryptoAccountDialog.openForEdit(data)
+                        else
+                            accountDialog.openForEdit(data)
+                    }
                     onOperationRequested: type => operationDialog.openFor(type)
                     onEditOperationRequested: data => operationDialog.openForEdit(data)
                     onRemoveAccountRequested: (recordId, description) =>

@@ -43,6 +43,14 @@ public:
         const QString& name
         );
 
+    // Пустая пара ключей сохраняет текущие данные подключения.
+    Q_INVOKABLE bool updateAccount(
+        const QString& accountId,
+        const QString& name,
+        const QString& apiKey,
+        const QString& apiSecret
+        );
+
     Q_INVOKABLE bool setCredentials(
         const QString& accountId,
         const QString& apiKey,

@@ -177,7 +177,12 @@ ApplicationWindow {
             MobileAccountsSection {
                 ledger: window.ledger
                 onHistoryRequested: accountId => window.openHistory(accountId, "")
-                onEditRequested: data => accountDialog.openForEdit(data)
+                onEditRequested: data => {
+                    if (data.type === 5)
+                        cryptoAccountDialog.openForEdit(data)
+                    else
+                        accountDialog.openForEdit(data)
+                }
                 onRemoveRequested: (recordId, description) =>
                     removalDialog.ask("removeAccount", recordId, description)
             }

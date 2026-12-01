@@ -9,18 +9,28 @@ FormDialog {
     required property var bybitInterface
     property string errorText: ""
     property bool submitting: false
+    property var editData: null
     readonly property bool busy: bybitInterface.busy
 
     objectName: "cryptoAccountDialog"
-    title: "Новый счёт."
+    title: editData ? "Редактировать счёт." : "Новый счёт."
     closePolicy: busy ? Popup.NoAutoClose : Popup.CloseOnEscape
+
+    function openForEdit(data) {
+        if (busy) return
+        editData = data
+        open()
+    }
 
     function submit() {
         if (busy || !bybitInterface.ready || typeBox.currentValue !== "bybit")
             return
         errorText = ""
         submitting = true
-        if (!bybitInterface.createAccount(nameField.text, keyField.text, secretField.text))
+        const accepted = editData
+            ? bybitInterface.updateAccount(editData.id, nameField.text, keyField.text, secretField.text)
+            : bybitInterface.createAccount(nameField.text, keyField.text, secretField.text)
+        if (!accepted)
             submitting = false
     }
 
@@ -28,6 +38,9 @@ FormDialog {
         errorText = ""
         submitting = false
         typeBox.currentIndex = 0
+        nameField.text = editData ? editData.name : ""
+        keyField.clear()
+        secretField.clear()
     }
     onOpened: nameField.forceActiveFocus()
     onClosed: {
@@ -35,12 +48,15 @@ FormDialog {
         keyField.clear()
         secretField.clear()
         submitting = false
+        editData = null
     }
 
     Connections {
         target: dialog.bybitInterface
         function onCommandFinished(commandName, id) {
-            if (dialog.visible && dialog.submitting && commandName === "createBybitAccount")
+            const expected = dialog.editData ? "renameBybitAccount" : "createBybitAccount"
+            if (dialog.visible && dialog.submitting && commandName === expected
+                && (!dialog.editData || id === dialog.editData.id))
                 dialog.close()
         }
         function onErrorOccurred(message) {
@@ -69,12 +85,22 @@ FormDialog {
             id: typeBox
             objectName: "cryptoAccountProvider"
             Layout.fillWidth: true
+            enabled: !dialog.editData
             underlined: true
             fieldLabel: "Тип счёта"
             Accessible.name: fieldLabel
             textRole: "text"
             valueRole: "value"
             model: [{text: "Bybit", value: "bybit"}]
+        }
+
+        EditorialText {
+            Layout.fillWidth: true
+            visible: !!dialog.editData
+            text: "Оставьте ключ и секрет пустыми, чтобы сохранить текущие."
+            color: DesktopTheme.muted
+            font.pixelSize: 12
+            wrapMode: Text.Wrap
         }
 
         InputField {
@@ -105,9 +131,10 @@ FormDialog {
         objectName: "cryptoAccountActions"
         busy: dialog.busy
         canSubmit: dialog.bybitInterface.ready && typeBox.currentValue === "bybit"
-            && nameField.text.trim().length > 0 && keyField.text.trim().length > 0
-            && secretField.text.trim().length > 0
-        submitText: "СОЗДАТЬ"
+            && nameField.text.trim().length > 0
+            && ((keyField.text.trim().length > 0 && secretField.text.trim().length > 0)
+                || (dialog.editData && keyField.text.trim().length === 0 && secretField.text.trim().length === 0))
+        submitText: dialog.editData ? "СОХРАНИТЬ" : "СОЗДАТЬ"
         onCancelled: dialog.close()
         onSubmitted: dialog.submit()
     }

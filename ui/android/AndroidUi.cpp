@@ -69,7 +69,8 @@ AndroidUi::AndroidUi(interfaces::LedgerInterface& ledger, interfaces::UpdateInte
         if (bybitCommand_ && !bybit_.isBusy()) reply(false, error);
     });
     connect(&bybit_, &interfaces::BybitInterface::commandFinished, this, [this](const QString& command) {
-        if (bybitCommand_ && command == QLatin1String("createBybitAccount")) reply(true);
+        if (bybitCommand_ && (command == QLatin1String("createBybitAccount")
+            || command == QLatin1String("renameBybitAccount"))) reply(true);
     });
 }
 AndroidUi::~AndroidUi()
@@ -220,6 +221,11 @@ void AndroidUi::dispatch(const QJsonObject& data)
     if (cmd == QLatin1String("createBybitAccount")) {
         bybitCommand_ = true;
         bybit_.createAccount(s("name"), s("apiKey"), s("apiSecret"));
+        return;
+    }
+    if (cmd == QLatin1String("updateBybitAccount")) {
+        bybitCommand_ = true;
+        bybit_.updateAccount(s("id"), s("name"), s("apiKey"), s("apiSecret"));
         return;
     }
     if (cmd == QLatin1String("baseCurrency")) { const bool ok = ledger_.setBaseCurrencyCode(s("currency")); if (request_) reply(ok); }

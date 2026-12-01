@@ -616,8 +616,8 @@ final class NativeForms {
   }
 
   void account(JSONObject edit) {
-    if (edit == null && NativeApp.state().optInt("selectedAsset") == 1)
-      new NativeCryptoAccountDialog(this);
+    if (edit == null ? NativeApp.state().optInt("selectedAsset") == 1 : edit.optInt("type") == 5)
+      new NativeCryptoAccountDialog(this, edit);
     else new NativeAccountDialog(this, edit);
   }
 }

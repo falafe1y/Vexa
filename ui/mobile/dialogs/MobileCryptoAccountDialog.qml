@@ -6,17 +6,27 @@ MobileFormDialog {
 
     required property var bybitInterface
     property bool submitting: false
+    property var editData: null
 
     objectName: "cryptoAccountDialog"
-    title: "Новый счёт"
+    title: editData ? "Редактировать счёт" : "Новый счёт"
     busy: bybitInterface.busy
+
+    function openForEdit(data) {
+        if (busy) return
+        editData = data
+        open()
+    }
 
     function submit() {
         if (busy || !bybitInterface.ready || typeBox.currentValue !== "bybit")
             return
         errorText = ""
         submitting = true
-        if (!bybitInterface.createAccount(nameField.text, keyField.text, secretField.text))
+        const accepted = editData
+            ? bybitInterface.updateAccount(editData.id, nameField.text, keyField.text, secretField.text)
+            : bybitInterface.createAccount(nameField.text, keyField.text, secretField.text)
+        if (!accepted)
             submitting = false
     }
 
@@ -24,6 +34,9 @@ MobileFormDialog {
         errorText = ""
         submitting = false
         typeBox.currentIndex = 0
+        nameField.text = editData ? editData.name : ""
+        keyField.clear()
+        secretField.clear()
     }
     onOpened: {
         if (sheetStyle)
@@ -34,12 +47,15 @@ MobileFormDialog {
         keyField.clear()
         secretField.clear()
         submitting = false
+        editData = null
     }
 
     Connections {
         target: dialog.bybitInterface
         function onCommandFinished(commandName, id) {
-            if (dialog.visible && dialog.submitting && commandName === "createBybitAccount")
+            const expected = dialog.editData ? "renameBybitAccount" : "createBybitAccount"
+            if (dialog.visible && dialog.submitting && commandName === expected
+                && (!dialog.editData || id === dialog.editData.id))
                 dialog.close()
         }
         function onErrorOccurred(message) {
@@ -72,11 +88,20 @@ MobileFormDialog {
             id: typeBox
             objectName: "cryptoAccountProvider"
             Layout.fillWidth: true
+            enabled: !dialog.editData
             underlined: dialog.sheetStyle
             Accessible.name: "Тип счёта"
             textRole: "text"
             valueRole: "value"
             model: [{text: "Bybit", value: "bybit"}]
+        }
+
+        MobileEditorialText {
+            Layout.fillWidth: true
+            visible: !!dialog.editData
+            text: "Оставьте ключ и секрет пустыми, чтобы сохранить текущие."
+            color: MobileTheme.muted
+            wrapMode: Text.Wrap
         }
 
         MobileEditorialText { text: "Ключ" }
@@ -110,11 +135,13 @@ MobileFormDialog {
         errorText: dialog.errorText
         busy: dialog.busy
         canSubmit: dialog.bybitInterface.ready && typeBox.currentValue === "bybit"
-            && nameField.text.trim().length > 0 && keyField.text.trim().length > 0
-            && secretField.text.trim().length > 0
+            && nameField.text.trim().length > 0
+            && ((keyField.text.trim().length > 0 && secretField.text.trim().length > 0)
+                || (dialog.editData && keyField.text.trim().length === 0 && secretField.text.trim().length === 0))
         sheetStyle: dialog.sheetStyle
         submitColor: dialog.sheetStyle ? MobileTheme.accent : MobileTheme.ink
-        submitText: dialog.sheetStyle ? "Добавить счёт" : "СОЗДАТЬ"
+        submitText: dialog.sheetStyle ? (dialog.editData ? "Сохранить" : "Добавить счёт")
+            : (dialog.editData ? "СОХРАНИТЬ" : "СОЗДАТЬ")
         onCancelled: dialog.close()
         onSubmitted: dialog.submit()
     }
