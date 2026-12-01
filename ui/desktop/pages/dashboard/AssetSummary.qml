@@ -45,7 +45,7 @@ Item {
         model: [
             "ВСЕ АКТИВЫ",
             "ФИАТ",
-            "КРИПТО",
+            "КРИПТОВАЛЮТА",
             "ИНВЕСТИЦИИ"
         ]
 
@@ -56,7 +56,6 @@ Item {
             required property string modelData
 
             readonly property bool dark: index === 0
-            readonly property bool unavailable: index === 2
 
             readonly property int cellPad:
                 summary.small ? 16 :
@@ -81,14 +80,13 @@ Item {
             color: dark ? DesktopTheme.ink : "transparent"
 
             TapHandler {
-                enabled: tile.index === 1 || tile.index === 3
-                onTapped: summary.ledger.selectedAsset = tile.index === 3 ? 1 : 0
+                enabled: !tile.dark
+                onTapped: summary.ledger.selectedAsset = tile.index - 1
             }
             Rectangle {
                 anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
                 height: 2; color: DesktopTheme.accent
-                visible: tile.index === 1 && summary.ledger.selectedAsset === 0
-                    || tile.index === 3 && summary.ledger.selectedAsset === 1
+                visible: !tile.dark && summary.ledger.selectedAsset === tile.index - 1
             }
 
             Rectangle {
@@ -99,25 +97,15 @@ Item {
             }
 
             Mono {
-                visible: tile.unavailable
-                anchors.right: parent.right
-                anchors.rightMargin: 12
-
-                y: summary.compact ? 16 : 24
-
-                text: "↗"
-                font.pixelSize: 18
-            }
-
-            Mono {
                 x: tile.cellPad
                 y: summary.compact ? 16 : 24
 
                 width: parent.width - x - 8
                 height: 24
 
-                text: "0" + (tile.index + 1) +
-                      " / " + tile.modelData
+                text: tile.index === 0
+                    ? tile.modelData
+                    : "0" + tile.index + " / " + tile.modelData
 
                 font.letterSpacing: 0.5
 
@@ -135,10 +123,9 @@ Item {
                 width: parent.width - x - 12
                 height: 56
 
-                text: tile.unavailable
-                    ? "—"
-                    : tile.index === 0 ? summary.totalText
-                    : tile.index === 1 ? summary.ledger.fiatBalanceText : summary.ledger.investmentBalanceText
+                text: tile.index === 0 ? summary.totalText
+                    : tile.index === 1 ? summary.ledger.fiatBalanceText
+                    : tile.index === 2 ? summary.ledger.cryptoBalanceText : summary.ledger.investmentBalanceText
 
                 font.pixelSize:
                     tile.dark
@@ -162,10 +149,9 @@ Item {
                 width: parent.width - x - 8
                 height: 24
 
-                text: tile.unavailable
-                    ? "В разработке"
-                    : tile.index === 0 ? summary.accountsCaption
-                    : tile.index === 1 ? summary.ledger.fiatAccountsCaption : summary.ledger.investmentAccountsCaption
+                text: tile.index === 0 ? summary.accountsCaption
+                    : tile.index === 1 ? summary.ledger.fiatAccountsCaption
+                    : tile.index === 2 ? summary.ledger.cryptoAccountsCaption : summary.ledger.investmentAccountsCaption
 
                 color: tile.dark
                     ? DesktopTheme.line

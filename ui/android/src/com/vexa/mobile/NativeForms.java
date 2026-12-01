@@ -54,7 +54,7 @@ final class NativeForms {
 
   void update() {
     for (Sheet s : stack) {
-      s.busy(NativeApp.flag("commandPending") || s.request != 0);
+      s.busy(NativeApp.flag("commandPending") || NativeApp.flag("bybitBusy") || s.request != 0);
       if (s.refresh != null) s.refresh.run();
     }
   }
@@ -185,7 +185,7 @@ final class NativeForms {
     }
 
     boolean waiting() {
-      return request != 0 || NativeApp.flag("commandPending");
+      return request != 0 || NativeApp.flag("commandPending") || NativeApp.flag("bybitBusy");
     }
 
     void close() {
@@ -616,6 +616,8 @@ final class NativeForms {
   }
 
   void account(JSONObject edit) {
-    new NativeAccountDialog(this, edit);
+    if (edit == null ? NativeApp.state().optInt("selectedAsset") == 1 : edit.optInt("type") == 5)
+      new NativeCryptoAccountDialog(this, edit);
+    else new NativeAccountDialog(this, edit);
   }
 }

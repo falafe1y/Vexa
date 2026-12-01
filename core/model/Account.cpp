@@ -54,6 +54,8 @@ Account::Account(
     case AccountType::DebitCard:
     case AccountType::CreditCard:
     case AccountType::Savings:
+    case AccountType::Deposit:
+    case AccountType::Bybit:
         break;
 
     default:
@@ -62,7 +64,7 @@ Account::Account(
             );
     }
 
-    if (type_ == AccountType::Savings && openingBalance_.minorUnits() < 0)
+    if ((type_ == AccountType::Savings || type_ == AccountType::Deposit) && openingBalance_.minorUnits() < 0)
         throw std::invalid_argument("Сумма накопительного счёта не может быть отрицательной");
 
     if (creditLimit_.currency() != currency()) {

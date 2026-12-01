@@ -20,10 +20,12 @@ class LedgerInterface final : public QObject
     Q_PROPERTY(int selectedAsset READ selectedAsset WRITE setSelectedAsset NOTIFY selectedAssetChanged)
     Q_PROPERTY(QString selectedAssetName READ selectedAssetName NOTIFY selectedAssetChanged)
     Q_PROPERTY(QString fiatBalanceText READ fiatBalanceText NOTIFY assetBalancesChanged)
+    Q_PROPERTY(QString cryptoBalanceText READ cryptoBalanceText NOTIFY assetBalancesChanged)
     Q_PROPERTY(QString investmentBalanceText READ investmentBalanceText NOTIFY assetBalancesChanged)
     Q_PROPERTY(QString selectedAssetBalanceText READ selectedAssetBalanceText NOTIFY assetBalancesChanged)
     Q_PROPERTY(QString selectedAccountsCaption READ selectedAccountsCaption NOTIFY accountsChanged)
     Q_PROPERTY(QString fiatAccountsCaption READ fiatAccountsCaption NOTIFY accountsChanged)
+    Q_PROPERTY(QString cryptoAccountsCaption READ cryptoAccountsCaption NOTIFY accountsChanged)
     Q_PROPERTY(QString investmentAccountsCaption READ investmentAccountsCaption NOTIFY accountsChanged)
     Q_PROPERTY(QAbstractItemModel* visibleAccountsModel READ visibleAccountsModel CONSTANT)
     Q_PROPERTY(QString totalBalanceText READ totalBalanceText NOTIFY totalBalanceChanged)
@@ -63,14 +65,29 @@ public:
     void setSelectedAsset(int asset);
     QString selectedAssetName() const;
     QString fiatBalanceText() const { return fiatBalanceText_; }
+    QString cryptoBalanceText() const { return cryptoBalanceText_; }
     QString investmentBalanceText() const { return investmentBalanceText_; }
-    QString selectedAssetBalanceText() const { return selectedAsset_ == 1 ? investmentBalanceText_ : fiatBalanceText_; }
+    QString selectedAssetBalanceText() const
+    {
+        switch (selectedAsset_) {
+        case 1: return cryptoBalanceText_;
+        case 2: return investmentBalanceText_;
+        default: return fiatBalanceText_;
+        }
+    }
     QString selectedAccountsCaption() const;
     QString fiatAccountsCaption() const;
+    QString cryptoAccountsCaption() const;
     QString investmentAccountsCaption() const;
     QAbstractItemModel* visibleAccountsModel() noexcept { return &visibleAccounts_; }
     Q_INVOKABLE QString suggestedAccountId() const;
     Q_INVOKABLE QVariantMap accountDetails(const QString& id) const;
+    Q_INVOKABLE QVariantMap depositDefaults(int payout, int term) const;
+    Q_INVOKABLE QVariantList depositRecipients(const QString& currency) const;
+    Q_INVOKABLE bool createDepositAccount(const QString& name, const QString& currency, const QString& amount,
+        const QString& rate, int payout, bool replenish, bool withdraw, bool capitalize, const QString& recipient,
+        const QString& first, int term, const QString& maturity);
+    Q_INVOKABLE bool updateDepositAccount(const QString& id, const QString& name, const QString& rate);
     Q_INVOKABLE QString savingsTodayText() const;
     Q_INVOKABLE int savingsPaymentDay() const;
     Q_INVOKABLE bool createSavingsAccount(const QString& name, const QString& currencyCode,
@@ -177,6 +194,7 @@ private:
 
     int selectedAsset_ = 0;
     QString fiatBalanceText_ = QStringLiteral("—");
+    QString cryptoBalanceText_;
     QString investmentBalanceText_ = QStringLiteral("—");
     QString totalCurrencyCode_;
     int totalDecimalPlaces_ = 0;

@@ -39,8 +39,12 @@ QString accountTypeText(core::model::AccountType type)
         return QStringLiteral("Дебетовая карта");
     case core::model::AccountType::CreditCard:
         return QStringLiteral("Кредитная карта");
+    case core::model::AccountType::Deposit:
+        return QStringLiteral("Вклад");
     case core::model::AccountType::Savings:
         return QStringLiteral("Накопительный счёт");
+    case core::model::AccountType::Bybit:
+        return QStringLiteral("Bybit");
     }
     return {};
 }
@@ -104,12 +108,21 @@ QVariantMap accountRow(const services::AccountData& account)
     };
 
     QString rateText;
-    if (account.savings) {
-        rateText = editableAmount(account.savings->annualRate(services::SavingsService::today()), 4);
+    if (account.savings || account.deposit) {
+        const auto rate = account.deposit ? account.deposit->annualRate(services::SavingsService::today())
+                                          : account.savings->annualRate(services::SavingsService::today());
+        rateText = editableAmount(rate, 4);
         while (rateText.endsWith(QLatin1Char('0'))) rateText.chop(1);
         if (rateText.endsWith(QLatin1Char(','))) rateText.chop(1);
     }
     return {
+        {"depositPayout", account.deposit ? static_cast<int>(account.deposit->payout()) : 1},
+        {"depositFirstDate", account.deposit ? account.deposit->firstPayment().toString(operationDateFormat) : QString{}},
+        {"depositMaturityDate", account.deposit ? account.deposit->maturity().toString(operationDateFormat) : QString{}},
+        {"depositReplenishable", account.deposit && account.deposit->replenishable()},
+        {"depositWithdrawable", account.deposit && account.deposit->withdrawable()},
+        {"depositCapitalized", !account.deposit || account.deposit->capitalized()},
+        {"depositRecipientId", account.deposit ? idText(account.deposit->recipient()) : QString{}},
         {"assetClass", account.assetClass},
         {"annualRateInput", rateText},
         {"savingsPayout", account.savings ? static_cast<int>(account.savings->payout()) : 0},

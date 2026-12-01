@@ -153,6 +153,15 @@ void Ledger::setSavingsTerms(const QUuid& id, SavingsTerms terms)
     savings_.insert(id, std::move(terms));
 }
 
+void Ledger::setDepositTerms(const QUuid& id, DepositTerms terms)
+{
+    if (account(id).type() != AccountType::Deposit) throw std::invalid_argument("Это не вклад");
+    const auto old = deposits_.constFind(id);
+    if (old != deposits_.cend() && !old->sameContract(terms))
+        throw std::invalid_argument("Условия созданного вклада изменить нельзя");
+    deposits_.insert(id, std::move(terms));
+}
+
 void Ledger::validateAccountUpdate(const Account& replacement) const
 {
     const auto& original = requireAccount(replacement.id());
@@ -160,6 +169,10 @@ void Ledger::validateAccountUpdate(const Account& replacement) const
         throw std::invalid_argument("Archived records cannot be edited");
     }
 
+    if ((original.type() == AccountType::Deposit || replacement.type() == AccountType::Deposit)
+        && (original.type() != replacement.type() || original.currency() != replacement.currency()
+            || original.openingBalance() != replacement.openingBalance()))
+        throw std::invalid_argument("У вклада можно изменить только название и доходность");
     if ((original.type() == AccountType::Savings || replacement.type() == AccountType::Savings)
         && (original.type() != replacement.type() || original.currency() != replacement.currency()))
         throw std::invalid_argument("Тип и валюту накопительного счёта изменить нельзя");
@@ -298,7 +311,7 @@ void Ledger::addOperation(const Operation& operation)
     const auto& details = operation.details();
 
     if (const auto* income = std::get_if<Operation::Income>(&details)) {
-        checkCategory(income->categoryId, CategoryType::Income);
+        checkCategory(income->categoryId, CategoryType::Income, operation.isAutomaticInterest());
         checkAccountChange(income->accountId, details);
     } else if (const auto* expense = std::get_if<Operation::Expense>(&details)) {
         checkCategory(expense->categoryId, CategoryType::Expense);
@@ -439,6 +452,8 @@ bool Ledger::isAccountUsed(const QUuid& id) const
 {
     // Проверяем, что счет существует.
     (void)account(id);
+    for (const auto& terms : deposits_) if (terms.recipient() == id) return true;
+    for (const auto& operation : operations_) if (operation.depositAccountId() == id) return true;
 
     for (const auto& operation : operations_) {
         const auto& details = operation.details();
@@ -527,6 +542,7 @@ void Ledger::removeAccount(const QUuid& id)
 
     accounts_.remove(id);
     savings_.remove(id);
+    deposits_.remove(id);
 }
 
 void Ledger::removeCategory(const QUuid& id)
@@ -576,6 +592,7 @@ void Ledger::swap(Ledger& other) noexcept
     operations_.swap(other.operations_);
     std::swap(rates_, other.rates_);
     savings_.swap(other.savings_);
+    deposits_.swap(other.deposits_);
 }
 
 const Account& Ledger::requireAccount(const QUuid& accountId) const

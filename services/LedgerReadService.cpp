@@ -5,6 +5,9 @@
 #include "Operation.h"
 
 #include <QSet>
+#include <QRegularExpression>
+
+#include <limits>
 
 #include <algorithm>
 #include <map>
@@ -28,7 +31,69 @@ QString toCurrencyCode(core::model::Currency currency)
         );
 }
 
+// Bybit возвращает десятичную строку с произвольной точностью.
+// Округляем до центов без преобразования в double.
+qint64 usdMinorUnits(const QString& text)
+{
+    if (text.isEmpty()) return 0;
+    static const QRegularExpression decimal(QStringLiteral(R"(\A-?[0-9]+(?:\.[0-9]+)?\z)"));
+    if (!decimal.match(text).hasMatch())
+        throw std::invalid_argument("Некорректный баланс Bybit");
+
+    const bool negative = text.startsWith(QLatin1Char('-'));
+    const auto parts = (negative ? text.mid(1) : text).split(QLatin1Char('.'));
+    const QString fraction = parts.size() == 2 ? parts.at(1) : QString{};
+    bool ok = false;
+    quint64 magnitude = (parts.front() + fraction.left(2).leftJustified(2, QLatin1Char('0'))).toULongLong(&ok);
+    const auto maximum = static_cast<quint64>(std::numeric_limits<qint64>::max());
+    const auto limit = maximum + (negative ? 1 : 0);
+    if (!ok || magnitude > limit)
+        throw std::overflow_error("Слишком большой баланс Bybit");
+
+    if (fraction.size() > 2 && fraction.at(2) >= QLatin1Char('5')) {
+        if (magnitude == limit)
+            throw std::overflow_error("Слишком большой баланс Bybit");
+        ++magnitude;
+    }
+    if (negative && magnitude == maximum + 1)
+        return std::numeric_limits<qint64>::min();
+    const auto result = static_cast<qint64>(magnitude);
+    return negative ? -result : result;
+}
+
 } // namespace
+
+core::model::Money LedgerReadService::accountBalance(const core::model::Account& account) const
+{
+    if (account.type() != core::model::AccountType::Bybit)
+        return ledger_.balance(account.id());
+
+    const auto usd = core::model::Currency::fromCode("USD");
+    if (account.currency() != usd)
+        throw std::logic_error("Исходная валюта счёта Bybit должна быть USD");
+    // До первого ответа биржи используем ноль; при ошибке обновления — сохранённый баланс.
+    const auto state = cryptoStates_.constFind(account.id());
+    return core::model::Money::fromMinorUnits(
+        state == cryptoStates_.cend() ? 0 : usdMinorUnits(state->balanceUsd), usd);
+}
+
+core::model::Money LedgerReadService::totalBalance(core::model::Currency currency, int assetClass) const
+{
+    std::map<std::string_view, core::model::Money> subtotals;
+    for (const auto& account : ledger_.accounts()) {
+        if (account.isArchived() || (assetClass >= 0 && account.assetClass() != assetClass)) continue;
+        const auto current = accountBalance(account);
+        if (!account.includesDebtInTotal() && current.minorUnits() < 0) continue;
+        const auto [position, inserted] = subtotals.try_emplace(current.currency().code(), current);
+        if (!inserted) position->second = position->second + current;
+    }
+    auto total = core::model::Money::fromMinorUnits(0, currency);
+    for (const auto& [code, subtotal] : subtotals) {
+        if (subtotal.minorUnits() == 0) continue;
+        total = total + ledger_.exchangeRates().rate(subtotal.currency(), currency).convert(subtotal);
+    }
+    return total;
+}
 
 AccountList LedgerReadService::accounts() const
 {
@@ -52,8 +117,7 @@ AccountList LedgerReadService::accounts() const
         data.decimalPlaces = account.currency().decimalPlaces();
 
         data.openingBalanceMinor = account.openingBalance().minorUnits();
-        data.balanceMinor =
-            ledger_.balance(account.id()).minorUnits();
+        data.balanceMinor = accountBalance(account).minorUnits();
 
         data.creditLimitMinor =
             account.creditLimit().minorUnits();
@@ -61,13 +125,15 @@ AccountList LedgerReadService::accounts() const
         data.debtMinor =
             ledger_.debt(account.id()).minorUnits();
 
-        data.availableBalanceMinor =
-            ledger_.availableBalance(account.id()).minorUnits();
+        data.availableBalanceMinor = account.type() == core::model::AccountType::Bybit
+            ? data.balanceMinor : ledger_.availableBalance(account.id()).minorUnits();
 
         data.includeDebtInTotal = account.includesDebtInTotal();
         data.assetClass = account.assetClass();
         const auto terms = ledger_.savingsTerms().constFind(account.id());
         if (terms != ledger_.savingsTerms().cend()) data.savings = terms.value();
+        const auto deposit = ledger_.depositTerms().constFind(account.id());
+        if (deposit != ledger_.depositTerms().cend()) data.deposit = deposit.value();
         result.push_back(data);
     }
 
@@ -147,7 +213,7 @@ OperationData LedgerReadService::makeOperationData(
     data.id = operation.id();
     data.date = operation.date();
     data.description = operation.description();
-    data.automaticInterest = operation.isSavingsInterest();
+    data.automaticInterest = operation.isAutomaticInterest();
 
     const auto fillAccountAndAmount =
         [this, &data](const QUuid& accountId, Money amount) {

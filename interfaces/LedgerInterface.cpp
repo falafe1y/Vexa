@@ -18,6 +18,7 @@ LedgerInterface::LedgerInterface(services::LedgerService& service,
     totalDecimalPlaces_ = core::model::Currency::fromCode(
         totalCurrencyCode_.toStdString()).decimalPlaces();
     totalBalanceText_ = QStringLiteral("—");
+    cryptoBalanceText_ = presentation::money(0, totalDecimalPlaces_, totalCurrencyCode_);
     historyFilter_.assetClass = selectedAsset_;
 
     connect(this, &LedgerInterface::commandStateChanged,
@@ -91,10 +92,18 @@ LedgerInterface::LedgerInterface(services::LedgerService& service,
         reloadHistoryKeepingRows();
     }, Qt::QueuedConnection);
 
+    connect(&service_, &services::LedgerService::bybitBalanceStored, this, [this] {
+        if (!ready_) return;
+        service_.requestAccounts();
+        service_.requestTotalBalance(totalCurrencyCode_);
+    }, Qt::QueuedConnection);
+
     connect(&service_, &services::LedgerService::assetBalancesReady, this,
-        [this](qint64 fiat, bool hasFiat, qint64 investment, bool hasInvestment, const QString& code) {
+        [this](qint64 fiat, bool hasFiat, qint64 crypto, bool hasCrypto,
+               qint64 investment, bool hasInvestment, const QString& code) {
             if (code != totalCurrencyCode_) return;
             fiatBalanceText_ = hasFiat ? presentation::money(fiat, totalDecimalPlaces_, code) : QStringLiteral("—");
+            cryptoBalanceText_ = hasCrypto ? presentation::money(crypto, totalDecimalPlaces_, code) : QStringLiteral("—");
             investmentBalanceText_ = hasInvestment ? presentation::money(investment, totalDecimalPlaces_, code) : QStringLiteral("—");
             emit assetBalancesChanged();
         }, Qt::QueuedConnection);
@@ -160,6 +169,11 @@ LedgerInterface::LedgerInterface(services::LedgerService& service,
 
     connect(&service_, &services::LedgerService::commandFailed, this,
         [this](const QString& command, const QString& message) {
+            if (command == QStringLiteral("createBybitAccount")
+                || command == QStringLiteral("renameBybitAccount")) {
+                return;
+            }
+
             if (commandPending_ && pendingCommand_ == command) {
                 commandPending_ = false;
                 pendingCommand_.clear();
@@ -178,12 +192,12 @@ LedgerInterface::LedgerInterface(services::LedgerService& service,
 
 bool LedgerInterface::canAddOperation() const noexcept
 {
-    return ready_ && !commandPending_ && visibleAccounts_.count() > 0;
+    return selectedAsset_ != 1 && ready_ && !commandPending_ && visibleAccounts_.count() > 0;
 }
 
 bool LedgerInterface::canTransfer() const noexcept
 {
-    return ready_ && !commandPending_ && accounts_.count() > 1;
+    return selectedAsset_ != 1 && ready_ && !commandPending_ && accounts_.count() > 1;
 }
 
 QString LedgerInterface::accountsCaption() const
@@ -215,21 +229,19 @@ bool LedgerInterface::setBaseCurrencyCode(const QString& code)
 {
     try {
         settings_.setBaseCurrencyCode(code);
+        if (totalCurrencyCode_ == settings_.baseCurrencyCode()) return true;
         totalCurrencyCode_ = settings_.baseCurrencyCode();
         totalDecimalPlaces_ = core::model::Currency::fromCode(
             totalCurrencyCode_.toStdString()).decimalPlaces();
         emit baseCurrencyChanged();
-        totalBalanceText_ = QStringLiteral("—");
-        fiatBalanceText_ = investmentBalanceText_ = QStringLiteral("—");
-        emit assetBalancesChanged();
-        emit totalBalanceChanged();
         if (ready_) {
+            // Сохраняем отображаемые суммы и строки до готовности нового расчёта.
             service_.requestTotalBalance(totalCurrencyCode_);
             reloadHistoryKeepingRows();
-            expenseSummary_.setRows({});
-            expenseTotalText_.clear();
             reloadExpenseSummary();
-            emit expenseSummaryChanged();
+        } else {
+            cryptoBalanceText_ = presentation::money(0, totalDecimalPlaces_, totalCurrencyCode_);
+            emit assetBalancesChanged();
         }
         return true;
     } catch (const std::exception& error) {

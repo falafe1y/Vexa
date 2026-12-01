@@ -5,6 +5,8 @@
 #include "Operation.h"
 #include "ExchangeRates.h"
 #include "SavingsTerms.h"
+#include "DepositTerms.h"
+#include "CryptoAccountState.h"
 #include <QHash>
 
 #include <QString>
@@ -31,6 +33,9 @@ public:
     void saveSavingsTerms(const QUuid& id, const core::model::SavingsTerms& terms);
     QHash<QUuid, core::model::SavingsTerms> loadSavingsTerms() const;
 
+    void saveDepositTerms(const QUuid& id, const core::model::DepositTerms& terms);
+    QHash<QUuid, core::model::DepositTerms> loadDepositTerms() const;
+
     void saveAccount(const core::model::Account& account);
     void saveCategory(const core::model::Category& category);
     void saveOperation(const core::model::Operation& operation);
@@ -48,9 +53,25 @@ public:
     void removeCategory(const QUuid& id);
     void removeOperation(const QUuid& id);
 
+    QHash<QUuid, core::model::CryptoAccountState> loadCryptoStates() const;
+
+    bool claimCryptoUpdate(
+        const QUuid& accountId,
+        qint64 nowMs,
+        qint64 minimumIntervalMs
+    );
+
+    void saveCryptoBalance(
+        const QUuid& accountId,
+        const QString& balanceUsd,
+        qint64 updatedAtMs
+    );
+
 private:
     void createTables();
     void migrateSavings();
+    void migrateDeposits();
+    void migrateCrypto();
 };
 
 } // namespace core::db

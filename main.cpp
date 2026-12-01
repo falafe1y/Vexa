@@ -1,10 +1,20 @@
 #include "LedgerInterface.h"
 #include "LedgerService.h"
+
 #include "SettingsService.h"
+
 #include "UpdateService.h"
 #include "UpdateInterface.h"
+
 #include "ExchangeRateService.h"
+#include "EconomicIndicatorsService.h"
+#include "EconomicIndicatorsInterface.h"
+
 #include "SavingsClock.h"
+
+#include "BybitSyncService.h"
+#include "BybitCredentialsStore.h"
+#include "BybitInterface.h"
 
 #include <QDebug>
 #include <QDir>
@@ -63,6 +73,8 @@ int main(int argc, char* argv[])
         const auto filePath = QDir{directory}.filePath(QStringLiteral("vexa.sqlite3"));
 
         services::LedgerService service;
+        services::BybitCredentialsStore bybitCredentials;
+        services::BybitSyncService bybitSync{service, bybitCredentials};
 
         // ВРЕМЕННО
         QObject::connect(
@@ -75,7 +87,7 @@ int main(int argc, char* argv[])
                          << categories << "категорий,"
                          << operations << "операций";
             }
-            );
+        );
 
         QObject::connect(
             &service,
@@ -84,14 +96,17 @@ int main(int argc, char* argv[])
             [](const QString& message) {
                 qCritical() << "Ошибка открытия БД:" << message;
             }
-            );
+        );
 
         services::ExchangeRateService exchangeRates{service};
         services::SavingsClock savingsClock{service};
         services::SettingsService settings;
         interfaces::LedgerInterface ledgerInterface{service, settings};
+        interfaces::BybitInterface bybitInterface{service, bybitSync, bybitCredentials};
         services::UpdateService updateService;
         interfaces::UpdateInterface updateInterface{updateService};
+        services::EconomicIndicatorsService economicService;
+        interfaces::EconomicIndicatorsInterface economicInterface{economicService};
 
 #ifdef Q_OS_ANDROID
         std::unique_ptr<mobile::AndroidUi> androidUi;
@@ -106,7 +121,7 @@ int main(int argc, char* argv[])
         nativePhone = false;
 #endif
         if (nativePhone) {
-            androidUi = std::make_unique<mobile::AndroidUi>(ledgerInterface, updateInterface);
+            androidUi = std::make_unique<mobile::AndroidUi>(ledgerInterface, updateInterface, economicInterface, bybitInterface);
             androidUi->start();
         }
 #endif
@@ -120,6 +135,13 @@ int main(int argc, char* argv[])
             qml.rootContext()->setContextProperty(
                 QStringLiteral("appVersion"),
                 QCoreApplication::applicationVersion()
+            );
+            qml.rootContext()->setContextProperty(
+                QStringLiteral("economicIndicators"), &economicInterface);
+
+            qml.rootContext()->setContextProperty(
+                QStringLiteral("bybit"),
+                &bybitInterface
             );
 
             qml.setInitialProperties({
@@ -150,6 +172,7 @@ int main(int argc, char* argv[])
         qDebug() << "Файл БД:" << filePath;
         service.open(filePath);
         updateService.checkForUpdates();
+        economicService.check();
         return app.exec();
     } catch (const std::exception& error) {
         qCritical() << "Ошибка запуска:" << error.what();

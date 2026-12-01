@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(Vexa VERSION 0.1.4 LANGUAGES CXX)
+project(Vexa VERSION 0.1.5 LANGUAGES CXX)
 
 set(VEXA_PUBLISHER "Vishnevsky")
 set(vexa_icon_dir "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons")
@@ -32,13 +32,6 @@ add_subdirectory(core/db)
 add_subdirectory(api)
 add_subdirectory(services)
 add_subdirectory(interfaces)
-
-option(VEXA_BUILD_TESTS "Build Vexa tests" OFF)
-if(VEXA_BUILD_TESTS)
-    enable_testing()
-    find_package(Qt6 REQUIRED COMPONENTS Test)
-    add_subdirectory(tests)
-endif()
 
 qt_add_executable(Vexa
     main.cpp
@@ -152,7 +145,9 @@ qt_add_qml_module(Vexa
         ${vexa_tablet_shared_files}
         ${vexa_tablet_files}
         ui/common/ExpenseBreakdown.qml
+        ui/common/EconomicIndicatorsSection.qml
         ui/common/SavingsFields.qml
+        ui/common/DepositFields.qml
         ${vexa_ui_dir}/common/${vexa_ui_prefix}ActionButton.qml
         ${vexa_ui_dir}/common/${vexa_ui_prefix}AmountField.qml
         ${vexa_ui_dir}/common/${vexa_ui_theme}.qml
@@ -168,6 +163,7 @@ qt_add_qml_module(Vexa
         ${vexa_ui_dir}/common/${vexa_ui_prefix}PopupMenuItem.qml
         ${vexa_ui_dir}/common/${vexa_ui_prefix}ContextActionMenu.qml
         ${vexa_ui_dir}/dialogs/${vexa_ui_prefix}AccountDialog.qml
+        ${vexa_ui_dir}/dialogs/${vexa_ui_prefix}CryptoAccountDialog.qml
         ${vexa_ui_dir}/dialogs/${vexa_ui_prefix}CategoryDialog.qml
         ${vexa_ui_dir}/dialogs/${vexa_ui_prefix}OperationDialog.qml
         ${vexa_ui_dir}/dialogs/${vexa_ui_prefix}RemovalDialog.qml

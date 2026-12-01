@@ -1,4 +1,5 @@
 #include "LedgerInterface.h"
+#include "SavingsService.h"
 #include "Currency.h"
 #include "LedgerPresentation.h"
 
@@ -274,6 +275,63 @@ bool LedgerInterface::updateSavingsAccount(const QString& id, const QString& nam
         const auto currency = core::model::Currency::fromCode(code.toStdString());
         service_.updateSavingsAccount(readId(id), name, code, readMinorUnits(amount, currency.decimalPlaces()),
             readSavingsTerms(rate, payout, basis, start, day));
+    });
+}
+
+QVariantMap LedgerInterface::depositDefaults(int payout, int term) const
+{
+    using namespace core::model;
+    const auto today = services::SavingsService::today();
+    const auto maturity = DepositTerms::maturityFromTerm(today, term);
+    QDate first;
+    if (payout == 0) first = today.addDays(1);
+    else if (payout == 4) first = maturity;
+    else first = today.addMonths(payout == 1 ? 1 : payout == 2 ? 3 : 12);
+    return {{"first", first.toString(presentation::operationDateFormat)},
+            {"maturity", maturity.toString(presentation::operationDateFormat)}};
+}
+
+QVariantList LedgerInterface::depositRecipients(const QString& currency) const
+{
+    QVariantList result;
+    for (int i = 0; i < accounts_.count(); ++i) {
+        const auto row = accounts_.row(i);
+        if (row.value(QStringLiteral("assetClass")).toInt() == 0
+            && row.value(QStringLiteral("currencyCode")).toString() == currency)
+            result.push_back(QVariantMap{{"id", row.value(QStringLiteral("id"))},
+                                         {"name", row.value(QStringLiteral("name"))}});
+    }
+    return result;
+}
+
+bool LedgerInterface::createDepositAccount(const QString& name, const QString& code, const QString& amount,
+    const QString& rate, int payout, bool replenish, bool withdraw, bool capitalize, const QString& recipient,
+    const QString& firstText, int term, const QString& maturityText)
+{
+    return executeUiCommand(QStringLiteral("createAccount"), [&] {
+        using namespace core::model;
+        const auto today = services::SavingsService::today();
+        const auto maturity = DepositTerms::maturityFromTerm(today, term, term == 0 ? readDate(maturityText) : QDate{});
+        const auto first = payout == 4 ? maturity : readDate(firstText);
+        auto rateInput = rate.trimmed();
+        if (rateInput.endsWith(QLatin1Char('%'))) rateInput.chop(1);
+        const auto units = readMinorUnits(rateInput.trimmed(),4);
+        const auto frequency = static_cast<DepositPayout>(payout);
+        if (!capitalize && recipient.isEmpty())
+            throw std::invalid_argument("Выберите счёт для получения процентов в валюте вклада");
+        const DepositTerms terms(today,first,maturity,frequency,replenish,withdraw,capitalize,
+            capitalize ? QUuid{} : readId(recipient),{{DepositTerms::periodStart(today,first,frequency),units}});
+        const auto currency = Currency::fromCode(code.toStdString());
+        service_.createDepositAccount(name,code,readMinorUnits(amount,currency.decimalPlaces()),terms);
+    });
+}
+
+bool LedgerInterface::updateDepositAccount(const QString& id, const QString& name, const QString& rate)
+{
+    return executeUiCommand(QStringLiteral("updateAccount"), [&] {
+        auto input = rate.trimmed();
+        if (input.endsWith(QLatin1Char('%'))) input.chop(1);
+        service_.updateDepositAccount(readId(id),name,readMinorUnits(input.trimmed(),4));
     });
 }
 

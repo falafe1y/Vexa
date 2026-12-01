@@ -10,9 +10,13 @@ add_library(core_model STATIC
     Operation.h Operation.cpp
     ExchangeRate.h ExchangeRate.cpp
     ExchangeRates.h ExchangeRates.cpp
+    EconomicIndicator.h
+    DepositTerms.h DepositTerms.cpp
+    DepositCalculator.h DepositCalculator.cpp
     SavingsTerms.h SavingsTerms.cpp
     SavingsCalculator.h SavingsCalculator.cpp
     Ledger.h Ledger.cpp
+    CryptoAccountState.h
 )
 
 target_compile_features(core_model PUBLIC cxx_std_20)

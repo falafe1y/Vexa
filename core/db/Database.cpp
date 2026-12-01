@@ -26,7 +26,7 @@ void executeSql(const QString& sql)
     if (!query.exec(sql)) {
         throw std::runtime_error(
             query.lastError().text().toStdString()
-            );
+        );
     }
 }
 
@@ -153,6 +153,8 @@ Database::Database(const QString& filePath)
 
         createTables();
         migrateSavings();
+        migrateDeposits();
+        migrateCrypto();
     } catch (...) {
         QSqlDatabase::removeDatabase(
             QSqlDatabase::defaultConnectionName()
@@ -184,7 +186,7 @@ void Database::createTables()
         CREATE TABLE IF NOT EXISTS accounts (
             id TEXT PRIMARY KEY NOT NULL,
             name TEXT NOT NULL,
-            type INTEGER NOT NULL CHECK (type IN (0, 1, 2, 3)),
+            type INTEGER NOT NULL CHECK (type IN (0, 1, 2, 3, 4, 5)),
             currency_code TEXT NOT NULL,
 
             opening_balance_minor INTEGER NOT NULL
@@ -467,7 +469,8 @@ void Database::saveOperation(
             received_currency_code,
             rate_numerator,
             rate_denominator,
-            savings_interest
+            savings_interest,
+            deposit_account_id
         )
         VALUES (
             :id,
@@ -483,7 +486,8 @@ void Database::saveOperation(
             :received_currency_code,
             :rate_numerator,
             :rate_denominator,
-            :savings_interest
+            :savings_interest,
+            :deposit_account_id
         )
         ON CONFLICT(id) DO UPDATE SET
             date = excluded.date,
@@ -498,7 +502,8 @@ void Database::saveOperation(
             received_currency_code = excluded.received_currency_code,
             rate_numerator = excluded.rate_numerator,
             rate_denominator = excluded.rate_denominator,
-            savings_interest = excluded.savings_interest
+            savings_interest = excluded.savings_interest,
+            deposit_account_id = excluded.deposit_account_id
     )"));
 
     if (!prepared) {
@@ -519,6 +524,8 @@ void Database::saveOperation(
 
     query.bindValue(QStringLiteral(":description"), operation.description());
     query.bindValue(QStringLiteral(":savings_interest"), operation.isSavingsInterest() ? 1 : 0);
+    query.bindValue(QStringLiteral(":deposit_account_id"), operation.depositAccountId().isNull()
+        ? QVariant(QMetaType::fromType<QString>()) : QVariant(operation.depositAccountId().toString(QUuid::WithoutBraces)));
 
     const QVariant nullText{
         QMetaType::fromType<QString>()
@@ -688,7 +695,7 @@ Database::loadAccounts() const
             QStringLiteral("type")
             );
 
-        if (type < 0 || type > 3) {
+        if (type < 0 || type > 5) {
             throw std::runtime_error(
                 "Unknown account type in database"
                 );
@@ -811,7 +818,8 @@ Database::loadOperations() const
             received_currency_code,
             rate_numerator,
             rate_denominator,
-            savings_interest
+            savings_interest,
+            deposit_account_id
         FROM operations
         ORDER BY sequence
     )"));
@@ -850,6 +858,7 @@ Database::loadOperations() const
             );
 
         const auto description = query.value(QStringLiteral("description")).toString();
+        const QUuid depositId(query.value(QStringLiteral("deposit_account_id")).toString());
         const bool automaticInterest = query.value(QStringLiteral("savings_interest")).toInt() != 0;
 
         switch (type) {
@@ -866,7 +875,7 @@ Database::loadOperations() const
                     categoryId,
                     amount
                 },
-                description, automaticInterest
+                description, automaticInterest, depositId
                 ));
 
             break;
@@ -885,7 +894,7 @@ Database::loadOperations() const
                     categoryId,
                     amount
                 },
-                description, automaticInterest
+                description, automaticInterest, depositId
                 ));
 
             break;
@@ -928,7 +937,7 @@ Database::loadOperations() const
                     receivedAmount,
                     rate
                 },
-                description, automaticInterest
+                description, automaticInterest, depositId
                 ));
 
             break;

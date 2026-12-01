@@ -51,6 +51,13 @@ ApplicationWindow {
         sheetStyle: true
     }
 
+    MobileCryptoAccountDialog {
+        id: cryptoAccountDialog
+        parent: window.contentItem
+        bybitInterface: bybit
+        sheetStyle: true
+    }
+
     MobileCategoryDialog {
         id: categoryDialog
         parent: window.contentItem
@@ -170,7 +177,12 @@ ApplicationWindow {
             MobileAccountsSection {
                 ledger: window.ledger
                 onHistoryRequested: accountId => window.openHistory(accountId, "")
-                onEditRequested: data => accountDialog.openForEdit(data)
+                onEditRequested: data => {
+                    if (data.type === 5)
+                        cryptoAccountDialog.openForEdit(data)
+                    else
+                        accountDialog.openForEdit(data)
+                }
                 onRemoveRequested: (recordId, description) =>
                     removalDialog.ask("removeAccount", recordId, description)
             }
@@ -232,7 +244,10 @@ ApplicationWindow {
                     categoryDialog.openFor(1)
                     break
                 case MobileMainView.Accounts:
-                    accountDialog.open()
+                    if (window.ledger.selectedAsset === 1)
+                        cryptoAccountDialog.open()
+                    else
+                        accountDialog.open()
                     break
                 }
             }

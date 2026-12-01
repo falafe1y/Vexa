@@ -5,6 +5,7 @@
 #include "Operation.h"
 #include "ExchangeRates.h"
 #include "SavingsTerms.h"
+#include "DepositTerms.h"
 
 #include <QHash>
 #include <QUuid>
@@ -28,6 +29,9 @@ public:
 
     void setSavingsTerms(const QUuid& id, SavingsTerms terms);
     const QHash<QUuid, SavingsTerms>& savingsTerms() const noexcept { return savings_; }
+
+    void setDepositTerms(const QUuid& id, DepositTerms terms);
+    const QHash<QUuid, DepositTerms>& depositTerms() const noexcept { return deposits_; }
 
     void closeSavings(const QUuid& id, QDate date);
     void addAccount(const Account& account);
@@ -100,6 +104,7 @@ private:
     std::vector<Operation> operations_;
     ExchangeRates rates_;
     QHash<QUuid, SavingsTerms> savings_;
+    QHash<QUuid, DepositTerms> deposits_;
 };
 
 } // namespace core::model

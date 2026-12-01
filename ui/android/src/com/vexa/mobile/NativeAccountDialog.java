@@ -15,7 +15,8 @@ final class NativeAccountDialog {
   final Context c;
   final NativeForms.Sheet sheet;
   final JSONObject edit;
-  final boolean savings;
+  final boolean investment;
+  final NativeDepositFields deposit;
   final EditText name, amount, limit, rate, day;
   final NativeForms.Choice type, currency, payout, basis;
   final CheckBox includeDebt;
@@ -27,8 +28,8 @@ final class NativeAccountDialog {
     this.app = forms.app;
     this.c = forms.c;
     this.edit = edit;
-    savings =
-        edit == null ? NativeApp.state().optInt("selectedAsset") == 1 : edit.optInt("type") == 3;
+    investment =
+        edit == null ? NativeApp.state().optInt("selectedAsset") == 2 : (edit.optInt("type") == 3 || edit.optInt("type") == 4);
     sheet = forms.new Sheet(edit == null ? "Новый счёт" : "Редактировать счёт", true);
     LinearLayout body = sheet.body;
     name =
@@ -51,11 +52,11 @@ final class NativeAccountDialog {
         .new Choice(
             left,
             "Тип счёта",
-            savings
-                ? new JSONArray().put(NativeApp.data("id", "3", "name", "Накопительный счёт"))
+            investment
+                ? new JSONArray().put(NativeApp.data("id", "3", "name", "Накопительный счёт")).put(NativeApp.data("id", "4", "name", "Вклад"))
                 : forms.options("Наличные", "Дебетовая карта", "Кредитная карта"),
-            savings ? "3" : String.valueOf(edit == null ? 0 : edit.optInt("type")));
-    type.enabled(!(savings && edit != null));
+            edit != null ? String.valueOf(edit.optInt("type")) : investment ? "3" : "0");
+    type.enabled(!(investment && edit != null));
     currency =
         forms
         .new Choice(
@@ -63,7 +64,7 @@ final class NativeAccountDialog {
             "Валюта",
             forms.currencies(),
             edit == null ? NativeApp.string("baseCurrencyCode") : edit.optString("currencyCode"));
-    currency.enabled(!(savings && edit != null));
+    currency.enabled(!(investment && edit != null));
     NativeTheme.gap(body, 8);
     amountLabel = NativeTheme.text(c, "Начальный остаток", 13, "Arimo", NativeTheme.MUTED);
     NativeTheme.add(body, amountLabel, -2);
@@ -145,6 +146,8 @@ final class NativeAccountDialog {
             true,
             2);
     day.setEnabled(edit == null);
+    deposit = new NativeDepositFields(forms, body, edit, currency);
+    currency.changed = deposit::currencyChanged;
     type.changed = this::refresh;
     payout.changed =
         () -> {
@@ -159,19 +162,23 @@ final class NativeAccountDialog {
         NativeTheme.ACCENT,
         false,
         () -> {
+          if (type.id.equals("4")) {
+            deposit.submit(sheet, name.getText().toString(), amount.getText().toString());
+            return;
+          }
           int dayNumber;
           try {
             dayNumber = Integer.parseInt(day.getText().toString());
           } catch (NumberFormatException error) {
             dayNumber = 0;
           }
-          if (savings && (dayNumber < 1 || dayNumber > 31)) {
+          if (isSavings() && (dayNumber < 1 || dayNumber > 31)) {
             sheet.error.setText("Укажите день выплаты от 1 до 31");
             sheet.error.setVisibility(View.VISIBLE);
             return;
           }
           sheet.send(
-              savings
+              isSavings()
                   ? edit == null ? "createSavingsAccount" : "updateSavingsAccount"
                   : edit == null ? "createAccount" : "updateAccount",
               NativeApp.data(
@@ -221,12 +228,16 @@ final class NativeAccountDialog {
     sheet.focus(name);
   }
 
+  boolean isSavings() { return type.id.equals("3"); }
+
   void refresh() {
+    deposit.body.setVisibility(type.id.equals("4") ? View.VISIBLE : View.GONE);
+    amount.setEnabled(!(edit != null && type.id.equals("4")));
     boolean isCredit = type.id.equals("2");
     credit.setVisibility(isCredit ? View.VISIBLE : View.GONE);
-    terms.setVisibility(savings ? View.VISIBLE : View.GONE);
+    terms.setVisibility(isSavings() ? View.VISIBLE : View.GONE);
     amountLabel.setText(
-        isCredit ? "Доступный остаток по кредитке" : savings ? "Сумма" : "Начальный остаток");
+        isCredit ? "Доступный остаток по кредитке" : type.id.equals("4") ? "Сумма вклада" : isSavings() ? "Сумма" : "Начальный остаток");
     boolean monthly = payout.id.equals("1");
     basis.wrapper.setVisibility(monthly ? View.VISIBLE : View.GONE);
     paymentDay.setVisibility(monthly ? View.VISIBLE : View.GONE);

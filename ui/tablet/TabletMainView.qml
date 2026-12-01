@@ -35,6 +35,15 @@ ApplicationWindow {
         centered: true
     }
 
+    MobileCryptoAccountDialog {
+        id: cryptoAccountDialog
+
+        parent: window.contentItem
+        bybitInterface: bybit
+        maximumWidth: 552
+        centered: true
+    }
+
     MobileCategoryDialog {
         id: categoryDialog
 
@@ -93,8 +102,18 @@ ApplicationWindow {
             TabletDashboardPage {
                 landscape: shell.landscape
                 ledger: window.ledger
-                onCreateAccountRequested: accountDialog.open()
-                onEditAccountRequested: data => accountDialog.openForEdit(data)
+                onCreateAccountRequested: {
+                    if (window.ledger.selectedAsset === 1)
+                        cryptoAccountDialog.open()
+                    else
+                        accountDialog.open()
+                }
+                onEditAccountRequested: data => {
+                    if (data.type === 5)
+                        cryptoAccountDialog.openForEdit(data)
+                    else
+                        accountDialog.openForEdit(data)
+                }
                 onOperationRequested: type => operationDialog.openFor(type)
                 onEditOperationRequested: data => operationDialog.openForEdit(data)
                 onRemoveAccountRequested: (recordId, description) =>

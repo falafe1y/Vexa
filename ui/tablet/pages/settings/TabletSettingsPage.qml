@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic as Basic
 import QtQuick.Layouts
+import UI
 
 Flickable {
     id: page
@@ -83,6 +84,18 @@ Flickable {
             implicitHeight: 1
             visible: !page.landscape
             color: MobileTheme.line
+        }
+
+        EconomicIndicatorsSection {
+            Layout.fillWidth: true
+            Layout.maximumWidth: 720
+            indicators: economicIndicators
+            inkColor: MobileTheme.ink
+            mutedColor: MobileTheme.muted
+            lineColor: MobileTheme.line
+            sansFont: MobileTheme.sans
+            serifFont: MobileTheme.serif
+            monoFont: MobileTheme.mono
         }
 
         MobileEditorialText {

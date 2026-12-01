@@ -100,6 +100,18 @@ Flickable {
             y: masthead.height + 24
             width: parent.width
             spacing: 24
+
+            EconomicIndicatorsSection {
+                Layout.fillWidth: true
+                Layout.maximumWidth: 720
+                indicators: economicIndicators
+                inkColor: DesktopTheme.ink
+                mutedColor: DesktopTheme.muted
+                lineColor: DesktopTheme.line
+                sansFont: DesktopTheme.sans
+                serifFont: DesktopTheme.serif
+                monoFont: DesktopTheme.mono
+            }
         }
     }
 

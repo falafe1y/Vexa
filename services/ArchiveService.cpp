@@ -3,12 +3,16 @@
 #include "Database.h"
 #include "Ledger.h"
 #include "SavingsService.h"
+#include <stdexcept>
 
 namespace services {
 
 ArchiveService::Result ArchiveService::removeAccount(
     const QUuid& id)
 {
+    for (const auto& t : ledger_.depositTerms())
+        if (t.recipient() == id && (!t.maturity().isValid() || t.maturity() > SavingsService::today()))
+            throw std::invalid_argument("Счёт используется для выплат по действующему вкладу");
     const bool used = ledger_.isAccountUsed(id);
 
     auto candidate = ledger_;

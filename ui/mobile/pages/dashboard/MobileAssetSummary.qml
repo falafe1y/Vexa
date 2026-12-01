@@ -65,9 +65,7 @@ ColumnLayout {
 
                     required property int index
                     required property string modelData
-                    readonly property bool fiat: index === 0
-                    readonly property bool available: index !== 1
-                    readonly property bool selected: available && summary.ledger.selectedAsset === (fiat ? 0 : 1)
+                    readonly property bool selected: summary.ledger.selectedAsset === index
 
                     Layout.minimumWidth: 0
                     Layout.maximumWidth: implicitWidth
@@ -78,7 +76,7 @@ ColumnLayout {
                     topPadding: 9
                     bottomPadding: 10
                     text: modelData
-                    Accessible.name: available ? text : text + ", в разработке"
+                    Accessible.name: text
                     Accessible.selected: selected
 
                     contentItem: MobileEditorialText {
@@ -106,11 +104,8 @@ ColumnLayout {
                     }
 
                     onClicked: {
-                        if (available) {
-                            summary.ledger.selectedAsset = fiat ? 0 : 1
-                            summary.accountsRequested()
-                        } else
-                            summary.assetRequested(text)
+                        summary.ledger.selectedAsset = index
+                        summary.accountsRequested()
                     }
                 }
             }

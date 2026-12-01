@@ -39,14 +39,14 @@ Operation::Operation(
     QUuid id,
     QDate date,
     Details details,
-    QString description, bool savingsInterest)
+    QString description, bool savingsInterest, QUuid depositAccountId)
     : id_(id),
     date_(date),
     details_(std::move(details)),
     description_(std::move(description)),
-    savingsInterest_(savingsInterest)
+    savingsInterest_(savingsInterest), depositAccountId_(depositAccountId)
 {
-    if (savingsInterest_ && !std::holds_alternative<Income>(details_))
+    if (isAutomaticInterest() && !std::holds_alternative<Income>(details_))
         throw std::invalid_argument("Проценты должны быть доходной операцией");
 
     if (id_.isNull()) {

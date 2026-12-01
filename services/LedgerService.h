@@ -5,6 +5,8 @@
 #include "ReadData.h"
 #include "ExchangeRates.h"
 #include "SavingsTerms.h"
+#include "DepositTerms.h"
+#include "CryptoAccountState.h"
 
 #include <QDate>
 #include <QObject>
@@ -18,6 +20,8 @@
 
 namespace services {
 
+class BybitService;
+
 class LedgerService final : public QObject
 {
     Q_OBJECT
@@ -28,10 +32,30 @@ public:
 
     void open(const QString& filePath);
 
+    void createDepositAccount(const QString& name, const QString& currency, qint64 amount, const core::model::DepositTerms& terms);
+    void updateDepositAccount(const QUuid& id, const QString& name, qint64 annualUnits);
+
     void createSavingsAccount(const QString& name, const QString& currencyCode, qint64 amountMinor,
                               const core::model::SavingsTerms& terms);
     void updateSavingsAccount(const QUuid& id, const QString& name, const QString& currencyCode,
                               qint64 amountMinor, const core::model::SavingsTerms& terms);
+
+    void createBybitAccount(const QString& name);
+
+    void renameBybitAccount(
+        const QUuid& accountId,
+        const QString& name
+    );
+
+    void requestBybitStates();
+
+    void claimBybitUpdate(const QUuid& accountId);
+
+    void storeBybitBalance(
+        const QUuid& accountId,
+        const QString& balanceUsd
+    );
+
     void synchronizeSavings(QDate today);
     void storeExchangeRates(const core::model::ExchangeRates& rates, QDate today);
     void activateExchangeRates(QDate today);
@@ -102,8 +126,8 @@ public:
 signals:
     void savingsSynchronized(QDate today);
     void savingsChanged();
-    void assetBalancesReady(qint64 fiat, bool fiatAvailable, qint64 investment,
-                           bool investmentAvailable, const QString& currencyCode);
+    void assetBalancesReady(qint64 fiat, bool fiatAvailable, qint64 crypto, bool cryptoAvailable,
+                           qint64 investment, bool investmentAvailable, const QString& currencyCode);
     void exchangeRatesChanged();
     void exchangeRateCacheReady(QDate effectiveDate);
     void totalBalanceUnavailable(const QString& currencyCode);
@@ -156,6 +180,26 @@ signals:
         bool archived   // true - архивация, false - удаление из БД
         );
 
+    void bybitStatesReady(
+        const core::model::CryptoAccountStates& states
+        );
+
+    void bybitUpdateClaimed(
+        const QUuid& accountId,
+        bool allowed
+        );
+
+    void bybitBalanceStored(
+        const QUuid& accountId,
+        const QString& balanceUsd,
+        qint64 updatedAtMs
+        );
+
+    void bybitFailed(
+        const QUuid& accountId,
+        const QString& message
+        );
+
     void changed();
 
     void failed(const QString& message);
@@ -171,6 +215,11 @@ private:
     void executeCommand(
         const QString& commandName,
         std::function<QUuid(State&)> action
+        );
+
+    void executeBybit(
+        const QUuid& accountId,
+        std::function<void(BybitService&)> action
         );
 
     QThread databaseThread_;

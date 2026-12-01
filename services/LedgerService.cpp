@@ -9,6 +9,8 @@
 #include "OperationService.h"
 #include "ArchiveService.h"
 #include "SavingsService.h"
+#include "DepositService.h"
+#include "BybitService.h"
 #include <optional>
 
 #include <QMetaObject>
@@ -27,6 +29,12 @@ struct LedgerService::State
     core::model::Ledger ledger;
     QUuid historyVersion = QUuid::createUuid();
 
+    bool synchronize(QDate today) {
+        const bool savings = SavingsService(database, ledger).synchronize(today);
+        const bool deposits = DepositService(database, ledger).synchronize(today);
+        return savings || deposits;
+    }
+
     explicit State(const QString& filePath)
         : database{filePath},
         ledger{
@@ -44,9 +52,14 @@ struct LedgerService::State
             if (account.type() == core::model::AccountType::Savings && !terms.contains(account.id()))
                 throw std::runtime_error("В базе отсутствуют условия накопительного счёта");
         }
+        const auto deposits = database.loadDepositTerms();
+        for (auto it = deposits.cbegin(); it != deposits.cend(); ++it) ledger.setDepositTerms(it.key(), it.value());
+        for (const auto& account : ledger.accounts())
+            if (account.type() == core::model::AccountType::Deposit && !deposits.contains(account.id()))
+                throw std::runtime_error("В базе отсутствуют условия вклада");
         database.beginTransaction();
         try {
-            SavingsService(database, ledger).synchronize(SavingsService::today());
+            synchronize(SavingsService::today());
             database.commitTransaction();
         } catch (...) { database.rollbackTransaction(); throw; }
     }
@@ -60,6 +73,8 @@ LedgerService::LedgerService(QObject* parent)
     qRegisterMetaType<CategoryList>("services::CategoryList");
     qRegisterMetaType<OperationPage>("services::OperationPage");
     qRegisterMetaType<ExpenseSummary>("services::ExpenseSummary");
+    qRegisterMetaType<core::model::CryptoAccountState>();
+    qRegisterMetaType<core::model::CryptoAccountStates>();
 
     databaseThread_.setObjectName(
         QStringLiteral("VexaDatabase")
@@ -172,14 +187,16 @@ void LedgerService::requestTotalBalance(const QString& currencyCode)
 {
     executeRequest(QStringLiteral("totalBalance"), [this, currencyCode](const State& state) {
         const auto currency = core::model::Currency::fromCode(currencyCode.toStdString());
+        const LedgerReadService reader{state.ledger, state.database.loadCryptoStates()};
         const auto total = [&](int asset) -> std::optional<qint64> {
-            try { return state.ledger.totalBalance(currency, asset).minorUnits(); }
+            try { return reader.totalBalance(currency, asset).minorUnits(); }
             catch (const std::runtime_error&) { return std::nullopt; }
         };
-        const auto all = total(-1), fiat = total(0), investment = total(1);
+        const auto all = total(-1), fiat = total(0), crypto = total(1), investment = total(2);
         if (all) emit totalBalanceReady(*all, currencyCode);
         else emit totalBalanceUnavailable(currencyCode);
-        emit assetBalancesReady(fiat.value_or(0), fiat.has_value(), investment.value_or(0), investment.has_value(), currencyCode);
+        emit assetBalancesReady(fiat.value_or(0), fiat.has_value(), crypto.value_or(0), crypto.has_value(),
+                                investment.value_or(0), investment.has_value(), currencyCode);
     });
 }
 
@@ -193,6 +210,20 @@ void LedgerService::requestExpenseSummary(const QString& currencyCode)
             emit expenseSummaryReady(reader.expenseSummary(currency), currencyCode);
         }
         );
+}
+
+void LedgerService::createDepositAccount(const QString& name, const QString& currency, qint64 amount,
+    const core::model::DepositTerms& terms)
+{
+    executeCommand(QStringLiteral("createAccount"), [=](State& s) {
+        return DepositService(s.database,s.ledger).create(name,currency,amount,terms);
+    });
+}
+void LedgerService::updateDepositAccount(const QUuid& id, const QString& name, qint64 units)
+{
+    executeCommand(QStringLiteral("updateAccount"), [=](State& s) {
+        return DepositService(s.database,s.ledger).update(id,name,units,SavingsService::today());
+    });
 }
 
 void LedgerService::createSavingsAccount(const QString& name, const QString& code, qint64 amount,
@@ -211,6 +242,77 @@ void LedgerService::updateSavingsAccount(const QUuid& id, const QString& name, c
     });
 }
 
+void LedgerService::createBybitAccount(const QString& name)
+{
+    executeCommand(
+        QStringLiteral("createBybitAccount"),
+        [name](State& state) {
+            BybitService service{state.database, state.ledger};
+            return service.create(name);
+        }
+        );
+}
+
+void LedgerService::renameBybitAccount(
+    const QUuid& accountId,
+    const QString& name)
+{
+    executeCommand(
+        QStringLiteral("renameBybitAccount"),
+        [accountId, name](State& state) {
+            BybitService service{state.database, state.ledger};
+            return service.rename(accountId, name);
+        }
+        );
+}
+
+void LedgerService::requestBybitStates()
+{
+    executeBybit({}, [this](BybitService& service) {
+        emit bybitStatesReady(service.loadStates());
+    });
+}
+
+void LedgerService::claimBybitUpdate(const QUuid& accountId)
+{
+    executeBybit(
+        accountId,
+        [this, accountId](BybitService& service) {
+            const bool allowed = service.claimUpdate(
+                accountId,
+                QDateTime::currentMSecsSinceEpoch()
+                );
+
+            emit bybitUpdateClaimed(accountId, allowed);
+        }
+        );
+}
+
+void LedgerService::storeBybitBalance(
+    const QUuid& accountId,
+    const QString& balanceUsd)
+{
+    executeBybit(
+        accountId,
+        [this, accountId, balanceUsd](BybitService& service) {
+            const qint64 updatedAtMs =
+                QDateTime::currentMSecsSinceEpoch();
+
+            service.saveBalance(
+                accountId,
+                balanceUsd,
+                updatedAtMs
+                );
+
+            emit bybitBalanceStored(
+                accountId,
+                balanceUsd,
+                updatedAtMs
+                );
+        }
+        );
+}
+
 void LedgerService::synchronizeSavings(QDate today)
 {
     QMetaObject::invokeMethod(worker_, [this, today] {
@@ -220,7 +322,7 @@ void LedgerService::synchronizeSavings(QDate today)
             state_->database.beginTransaction();
             bool changed = false;
             try {
-                changed = SavingsService(state_->database, state_->ledger).synchronize(today);
+                changed = state_->synchronize(today);
                 state_->database.commitTransaction();
             } catch (...) {
                 state_->database.rollbackTransaction();
@@ -319,7 +421,7 @@ void LedgerService::requestAccounts()
     executeRequest(
         QStringLiteral("accounts"),
         [this](const State& state) {
-            LedgerReadService reader{state.ledger};
+            LedgerReadService reader{state.ledger, state.database.loadCryptoStates()};
 
             const auto result = reader.accounts();
 
@@ -565,9 +667,9 @@ void LedgerService::executeCommand(
                 state_->database.beginTransaction();
                 QUuid id;
                 try {
-                    SavingsService(state_->database, state_->ledger).synchronize(SavingsService::today());
+                    state_->synchronize(SavingsService::today());
                     id = action(*state_);
-                    SavingsService(state_->database, state_->ledger).synchronize(SavingsService::today());
+                    state_->synchronize(SavingsService::today());
                     state_->database.commitTransaction();
                 } catch (...) {
                     state_->database.rollbackTransaction();
@@ -582,6 +684,37 @@ void LedgerService::executeCommand(
             } catch (const std::exception& error) {
                 emit commandFailed(
                     commandName,
+                    QString::fromUtf8(error.what())
+                    );
+            }
+        },
+        Qt::QueuedConnection
+        );
+}
+
+void LedgerService::executeBybit(
+    const QUuid& accountId,
+    std::function<void(BybitService&)> action)
+{
+    QMetaObject::invokeMethod(
+        worker_,
+        [this, accountId, action = std::move(action)] {
+            try {
+                if (!state_) {
+                    throw std::logic_error(
+                        "База данных ещё не открыта"
+                        );
+                }
+
+                BybitService service{
+                    state_->database,
+                    state_->ledger
+                };
+
+                action(service);
+            } catch (const std::exception& error) {
+                emit bybitFailed(
+                    accountId,
                     QString::fromUtf8(error.what())
                     );
             }
